@@ -1,0 +1,60 @@
+//go:build windows
+
+package main
+
+import (
+	"os"
+	"runtime"
+	"testing"
+	"unsafe"
+)
+
+func TestWindowsInputStructSizes(t *testing.T) {
+	if runtime.GOARCH == "amd64" {
+		if got := unsafe.Sizeof(winMouseInput{}); got != 40 {
+			t.Fatalf("winMouseInput size = %d, want 40", got)
+		}
+		if got := unsafe.Sizeof(winKeybdInput{}); got != 40 {
+			t.Fatalf("winKeybdInput size = %d, want 40", got)
+		}
+	}
+}
+
+func TestGetDesktopDir(t *testing.T) {
+	dir, err := getDesktopDir()
+	if err != nil {
+		t.Fatalf("getDesktopDir failed: %v", err)
+	}
+	st, err := os.Stat(dir)
+	if err != nil || !st.IsDir() {
+		t.Fatalf("resolved desktop dir %q does not exist: %v", dir, err)
+	}
+	t.Logf("Resolved Windows Desktop dir: %s", dir)
+}
+
+func TestGetSystemAudioMute(t *testing.T) {
+	muted, err := getSystemAudioMute()
+	if err != nil {
+		t.Skipf("No audio endpoint on host (ok in headless env): %v", err)
+	}
+	t.Logf("Windows Core Audio COM GetMute succeeded: muted=%v", muted)
+}
+
+func TestInstallPathsAndConfigRoundTrip(t *testing.T) {
+	dir, bin, cfgPath, err := getInstallPaths()
+	if err != nil {
+		t.Fatalf("getInstallPaths failed: %v", err)
+	}
+	if dir == "" || bin == "" || cfgPath == "" {
+		t.Fatalf("unexpected empty install paths: dir=%q bin=%q cfg=%q", dir, bin, cfgPath)
+	}
+	tmpFile := t.TempDir() + `\config.json`
+	want := agentConfig{Server: "http://192.168.1.200:8080", PIN: "5829", Name: "PC-05", DiscoveryPort: 8081, ThumbMs: 1500, RemoteFPS: 12}
+	if err := saveConfigFile(tmpFile, want); err != nil {
+		t.Fatalf("saveConfigFile failed: %v", err)
+	}
+	got, ok := loadConfigFile(tmpFile)
+	if !ok || got != want {
+		t.Fatalf("loadConfigFile mismatch: got=%+v want=%+v ok=%v", got, want, ok)
+	}
+}

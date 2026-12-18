@@ -1,0 +1,15 @@
+# Compiled binaries (built via build.ps1 / build.sh / Makefile)
+/dist/
+*.exe
+*.out
+
+# Logs & temporary files
+*.log
+*.part
+*.tmp
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LANcast — Öğrenci Ekranı</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="student-page" data-role="student">
+  <main class="student-stage" id="studentStage">
+    <video id="remoteVideo" autoplay playsinline muted></video>
+
+    <!-- Waiting for broadcast overlay -->
+    <div id="waitingOverlay" class="waiting-overlay">
+      <div class="pulse-ring">&#128225;</div>
+      <h1 class="waiting-title">Öğretmen yayını bekleniyor...</h1>
+      <p id="waitingSubtext" class="waiting-sub">
+        Sunucuya bağlanılıyor. Yayın başladığında ekran otomatik olarak açılacaktır.
+      </p>
+      <div class="desk-pill">
+        <span>Masa / Bilgisayar: <strong id="waitingDeskName">-</strong></span>
+        <button id="btnWaitingEditName" class="btn btn-secondary btn-sm" type="button">Değiştir</button>
+      </div>
+    </div>
+
+    <!-- Fullscreen request banner from teacher -->
+    <div id="fullscreenPrompt" class="fullscreen-prompt hidden">
+      <span>Öğretmen tam ekran moduna geçmenizi istedi.</span>
+      <button id="btnAcceptFullscreen" class="btn btn-primary btn-sm" type="button">Tam Ekrana Geç</button>
+      <button id="btnDismissFullscreen" class="btn btn-secondary btn-sm" type="button">Kapat</button>
+    </div>
+
+    <!-- Auto-hiding bottom control bar -->
+    <div id="studentToolbar" class="student-toolbar">
+      <div class="toolbar-left">
+        <span id="studentLiveBadge" class="badge">
+          <span class="dot"></span>
+          <span id="studentConnText">Bağlanıyor...</span>
+        </span>
+        <button id="btnToolbarName" class="toolbar-name-btn" type="button" title="Masa adını değiştir">
+          Masa: <span id="toolbarDeskName">-</span>
+        </button>
+      </div>
+
+      <div class="toolbar-right">
+        <button id="btnStudentMessages" class="btn btn-secondary btn-sm hidden" type="button">
+          Mesajlar (<span id="studentMsgCount">0</span>)
+        </button>
+        <button id="btnToggleMute" class="btn btn-secondary btn-sm" type="button">
+          Ses Kapalı (Aç)
+        </button>
+        <button id="btnToggleFullscreen" class="btn btn-primary btn-sm" type="button">
+          Tam Ekran
+        </button>
+      </div>
+    </div>
+
+    <!-- Blackout / Announcement Overlay -->
+    <div id="blackoutOverlay" class="blackout-overlay hidden">
+      <div class="blackout-badge">ÖĞRETMEN DUYURUSU</div>
+      <div id="blackoutMessageText" class="blackout-text">Beni Dinleyin</div>
+    </div>
+
+    <!-- Classroom Message & Clickable Link Modal -->
+    <div id="studentMsgModal" class="modal-backdrop hidden">
+      <div class="student-msg-window">
+        <div class="student-msg-header">
+          <div class="student-msg-header-left">
+            <div class="student-msg-avatar">&#9993;</div>
+            <div>
+              <div class="student-msg-heading">ÖĞRETMENDEN MESAJ VAR</div>
+              <div class="student-msg-sub">Bilişim Sınıfı Duyurusu</div>
+            </div>
+          </div>
+          <span id="studentMsgTime" class="student-msg-time"></span>
+        </div>
+
+        <div class="student-msg-main">
+          <div id="studentMsgContent" class="student-msg-body"></div>
+          <div id="studentMsgLinkBox" class="student-link-box hidden">
+            <div style="min-width: 0; flex: 1;">
+              <div class="student-link-label">PAYLAŞILAN BAĞLANTI</div>
+              <span id="studentMsgLinkText" class="student-link-url"></span>
+            </div>
+            <a id="studentMsgLinkBtn" class="btn btn-primary btn-sm" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration: none;">
+              Bağlantıyı Aç &#8599;
+            </a>
+          </div>
+        </div>
+
+        <div class="student-msg-footer">
+          <button id="btnCloseStudentMsg" class="btn btn-secondary" type="button">Okudum / Kapat</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Optional Desk Name Modal -->
+    <div id="nameModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h3>Masa / Bilgisayar Adı</h3>
+        <p>Öğretmen listesinde görünmek için masa numaranızı veya adınızı yazabilirsiniz (isteğe bağlı).</p>
+        <input
+          id="inputDeskName"
+          class="input"
+          type="text"
+          maxlength="32"
+          placeholder="Örn: PC-05 veya Masa-12"
+          autocomplete="off"
+        >
+        <div class="modal-actions">
+          <button id="btnSkipName" class="btn btn-secondary" type="button">Atla</button>
+          <button id="btnSaveName" class="btn btn-primary" type="button">Kaydet</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LANcast — Bilişim Sınıfı Kontrol Paneli</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <script>try{var t=localStorage.getItem('lancast_theme');if(t==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="teacher-page" data-role="teacher">
+
+  <!-- PIN Authentication Overlay -->
+  <div id="authOverlay" class="auth-overlay hidden">
+    <div class="auth-card">
+      <div class="brand-icon" style="margin: 0 auto; padding: 0; overflow: hidden; background: transparent;">
+        <img src="/favicon.png" alt="LANcast" style="width: 100%; height: 100%; display: block;">
+      </div>
+      <h2>Öğretmen Paneli Girişi</h2>
+      <p>Sınıf kontrol komutlarına ve ekran izlemeye erişmek için sunucu PIN/şifresini girin.</p>
+      <div id="authError" class="auth-error hidden"></div>
+      <input
+        id="inputAuthPin"
+        class="input"
+        type="password"
+        placeholder="PIN / Şifre"
+        autocomplete="current-password"
+      >
+      <button id="btnAuthLogin" class="btn btn-primary" style="width: 100%;" type="button">
+        Giriş Yap
+      </button>
+    </div>
+  </div>
+
+  <!-- Permanently Visible Sticky Header + Tabs -->
+  <div class="teacher-chrome">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" style="padding: 0; overflow: hidden; background: transparent;">
+          <img src="/favicon.png" alt="LANcast" style="width: 100%; height: 100%; display: block;">
+        </div>
+        <div>
+          <div class="brand-title">LANcast Bilişim Sınıfı Kontrolü</div>
+          <div class="brand-sub">Ekran Paylaşımı • İzleme Duvarı • Uzaktan Kontrol • Dosya Paylaşımı</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span id="teacherStatusBadge" class="badge">
+          <span class="dot"></span>
+          <span id="teacherStatusText">Hazır</span>
+        </span>
+
+        <span id="globalCamBadge" class="badge danger" title="Kamera politikası tüm sınıf için genel olarak uygulanır">
+          <span class="dot"></span>
+          <span id="globalCamText">Kamera: Kapalı</span>
+        </span>
+
+        <span id="wsStateBadge" class="badge">
+          <span class="dot"></span>
+          <span id="wsStateText">Sunucu: Bağlanıyor</span>
+        </span>
+
+        <button id="btnLogout" class="btn btn-secondary btn-sm" type="button">Çıkış</button>
+      </div>
+    </header>
+
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-tab="broadcast" type="button">
+        Ekran Paylaşımı
+      </button>
+      <button class="nav-tab" data-tab="monitor" type="button">
+        Ekran İzleme Duvarı &amp; Kontrol
+        <span id="tabAgentCount" class="tab-count">0</span>
+      </button>
+      <button class="nav-tab" data-tab="files" type="button">
+        Dosya Paylaşımı
+        <span id="tabFileCount" class="tab-count">0</span>
+      </button>
+      <button class="nav-tab" data-tab="messaging" type="button">
+        Mesaj &amp; Link Gönder
+      </button>
+      <button class="nav-tab" data-tab="settings" type="button">
+        Ayarlar
+      </button>
+    </nav>
+  </div>
+
+  <!-- Scrollable Tab Workspace Strictly Below Tabs -->
+  <div class="teacher-workspace">
+
+    <!-- ==================== TAB 1: EKRAN PAYLAŞIMI ==================== -->
+    <section id="tab-broadcast" class="tab-panel">
+      <div class="broadcast-layout">
+        <div class="main-column">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                Ekran Yayını Önizleme (WebRTC 1-to-N SFU)
+                <span id="inputLockBadge" class="badge warn hidden">
+                  <span class="dot"></span>
+                  <span>Klavye &amp; Fare Kilitli</span>
+                </span>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button id="btnToggleManualInputLock" class="btn btn-warning btn-sm" type="button" title="Öğrenci bilgisayarlarında klavye ve fareyi kilitle / aç">
+                  Klavye/Fare Kilitle
+                </button>
+              </div>
+            </div>
+
+            <div class="preview-container">
+              <video id="localPreview" autoplay playsinline muted></video>
+              <div id="previewStats" class="preview-stats hidden"></div>
+              <div id="previewPlaceholder" class="preview-placeholder">
+                <div class="icon-circle">&#128421;</div>
+                <div>
+                  <strong style="color: var(--text);">Ekran Paylaşımı Hazır</strong>
+                  <p style="margin-top: 4px; font-size: 0.86rem;">
+                    Ekran paylaşımı başladığında bağlı tüm öğrenci bilgisayarlarında yayın tam ekran açılır ve klavye/fare kilitlenir.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="controls-grid">
+              <div class="field">
+                <label for="selectResolution">Çözünürlük</label>
+                <select id="selectResolution" class="select">
+                  <option value="720">720p (1280×720)</option>
+                  <option value="1080" selected>1080p (1920×1080)</option>
+                  <option value="native">Orijinal Ekran</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="selectFps">Kare Hızı</label>
+                <select id="selectFps" class="select">
+                  <option value="15">15 FPS</option>
+                  <option value="30" selected>30 FPS</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="selectBitrate">Maks. Bitrate</label>
+                <select id="selectBitrate" class="select">
+                  <option value="2">2 Mbps</option>
+                  <option value="3" selected>3 Mbps</option>
+                  <option value="5">5 Mbps</option>
+                  <option value="8">8 Mbps</option>
+                </select>
+              </div>
+
+              <label class="checkbox-field" title="Sistem veya sekme sesini de aktarır">
+                <input id="chkShareAudio" type="checkbox">
+                <span>Ses Paylaş</span>
+              </label>
+
+              <label class="checkbox-field" title="Ekran yayını sırasında öğrenci klavye ve fare kullanımını otomatik kapatır">
+                <input id="chkLockOnBroadcast" type="checkbox" checked>
+                <span>Yayında Klavye/Fare Kilitle</span>
+              </label>
+
+              <div class="controls-actions">
+                <button id="btnStartShare" class="btn btn-primary" type="button">
+                  Ekran Paylaşımını Başlat
+                </button>
+                <button id="btnStopShare" class="btn btn-danger hidden" type="button">
+                  Yayını Durdur
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Classroom Quick Controls -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Hızlı Sınıf Kontrolü</div>
+              <span id="blackoutBadge" class="badge hidden">
+                <span class="dot"></span>
+                <span>Ekranlar Karartıldı</span>
+              </span>
+            </div>
+
+            <div class="classroom-row">
+              <input
+                id="inputBlackoutMsg"
+                class="input"
+                type="text"
+                maxlength="120"
+                value="Beni Dinleyin"
+                placeholder="Öğrenci ekranlarında görünecek mesaj..."
+              >
+              <button id="btnToggleBlackout" class="btn btn-warning" type="button">
+                Ekranları Karart
+              </button>
+            </div>
+
+            <div class="preset-chips">
+              <button class="chip" type="button" data-preset="Beni Dinleyin">Beni Dinleyin</button>
+              <button class="chip" type="button" data-preset="Tahtaya Bakın">Tahtaya Bakın</button>
+              <button class="chip" type="button" data-preset="Klavye ve Fareyi Bırakın">Klavye ve Fareyi Bırakın</button>
+              <button class="chip" type="button" data-preset="Ders Bitti — Bilgisayarları Kapatabilirsiniz">Ders Bitti</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: EKRAN İZLEME DUVARI ==================== -->
+    <section id="tab-monitor" class="tab-panel hidden">
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="monitor-toolbar">
+          <div class="bulk-actions">
+            <span class="badge info">
+              <span class="dot"></span>
+              <span id="monitorAgentCountText">0 Bilgisayar Bağlı</span>
+            </span>
+
+            <select id="selectGridCols" class="select" style="height: 32px; font-size: 0.8rem;">
+              <option value="2">2 Sütun</option>
+              <option value="3">3 Sütun</option>
+              <option value="4">4 Sütun</option>
+              <option value="5" selected>5 Sütun</option>
+            </select>
+          </div>
+
+          <!-- Global 3-Way Audio Policy (Default: Locked Mute) -->
+          <div class="policy-group">
+            <span class="policy-label">Genel Ses:</span>
+            <button id="btnAllAudioLockedMute" class="btn btn-warning btn-xs active" type="button" title="Sesi kısar ve öğrencinin açmasını engeller">
+              Sesi Kıs (Kilitli)
+            </button>
+            <button id="btnAllAudioLockedUnmute" class="btn btn-success btn-xs" type="button" title="Sesi açar ve öğrencinin kısmasını engeller">
+              Sesi Aç (Kilitli)
+            </button>
+            <button id="btnAllAudioFree" class="btn btn-secondary btn-xs" type="button" title="Ses kontrolünü öğrenciye bırakır">
+              Öğrenciye Bırak
+            </button>
+          </div>
+
+          <!-- Global-Only Camera Policy (Default: Blocked) -->
+          <div class="policy-group">
+            <span class="policy-label">Genel Kamera:</span>
+            <button id="btnGlobalCameraToggle" class="btn btn-danger-soft btn-xs active" type="button">
+              Kamera: KAPALI (İzin Ver)
+            </button>
+          </div>
+
+          <!-- Bulk Lock + Dropdown İşlemler Menu -->
+          <div class="bulk-actions">
+            <button id="btnMonitorAllLock" class="btn btn-warning btn-xs" type="button" title="Tüm öğrenci bilgisayarlarının klavye ve faresini kilitle / aç">
+              &#128274; Tümünü Kilitle
+            </button>
+
+            <div class="dropdown" id="bulkActionsDropdown">
+              <button id="btnBulkActionsMenu" class="btn btn-primary btn-xs" type="button">
+                İşlemler &#9662;
+              </button>
+              <div class="dropdown-menu hidden" id="bulkActionsMenu">
+                <button id="menuAllRestart" class="dropdown-item warn" type="button">
+                  <span>&#8635;</span><span>Yeniden Başlat (Tümü)</span>
+                </button>
+                <button id="menuAllShutdown" class="dropdown-item danger" type="button">
+                  <span>&#9211;</span><span>Kapat (Tümü)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="monitorEmpty" class="agent-setup-box">
+        <h3 style="margin-bottom: 8px;">Henüz Bağlı Öğrenci Ajanı Yok</h3>
+        <p class="hint-text" style="max-width: 560px; margin: 0 auto;">
+          Tüm ekranları izlemek, uzaktan bağlanmak, klavye/fare kilitlemek, sesi kilitlemek, kamerayı kapatmak ve masaüstüne dosya göndermek için öğrenci PC'lerde <strong>lancast-agent</strong> çalıştırın:
+        </p>
+        <div id="agentCmdExample" class="code-block">lancast-agent-bg.exe -pin 1234</div>
+      </div>
+
+      <div id="monitorGrid" class="monitor-grid cols-5 hidden"></div>
+    </section>
+
+    <!-- ==================== TAB 3: DOSYA PAYLAŞIMI ==================== -->
+    <section id="tab-files" class="tab-panel hidden">
+      <div class="two-col-layout">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Öğrenci Masaüstüne Dosya Gönder</div>
+          </div>
+
+          <div class="classroom-row" style="margin-bottom: 12px;">
+            <div class="field" style="flex: 1;">
+              <label for="selectFileTarget">Hedef Bilgisayar</label>
+              <select id="selectFileTarget" class="select">
+                <option value="all">Tüm Öğrenci Bilgisayarları (Masaüstüne)</option>
+              </select>
+            </div>
+
+            <div class="field" style="flex: 1;">
+              <label for="inputFileSubfolder">Masaüstü Alt Klasörü (İsteğe Bağlı)</label>
+              <input id="inputFileSubfolder" class="input" type="text" maxlength="40" placeholder="Boş = doğrudan Masaüstü (örn: DersDosyalari)">
+            </div>
+          </div>
+
+          <div id="fileDropzone" class="dropzone">
+            <input id="inputFilePicker" type="file" multiple class="hidden">
+            <div style="font-size: 1.8rem; margin-bottom: 6px;">&#128193;</div>
+            <strong>Dosyaları buraya sürükleyip bırakın veya seçmek için tıklayın</strong>
+            <p class="hint-text" style="margin-top: 4px;">
+              PDF, Word, ZIP, Python, Scratch, görsel vb. (çoklu dosya desteklenir, maks. 150 MB)
+            </p>
+          </div>
+
+          <div id="selectedFilesList" class="selected-files-list hidden"></div>
+
+          <div class="classroom-row" style="justify-content: space-between;">
+            <span id="fileUploadStatus" class="hint-text">Dosya seçilmedi.</span>
+            <button id="btnPushFiles" class="btn btn-primary" type="button" disabled>
+              Öğrenci Masaüstüne Gönder
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Paylaşılan Dosyalar &amp; Teslim Durumu</div>
+          </div>
+          <div id="sharedFilesList" class="msg-history-list">
+            <div class="empty-list">Henüz paylaşılan dosya yok.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: MESAJ & LİNK GÖNDER ==================== -->
+    <section id="tab-messaging" class="tab-panel hidden">
+      <div class="two-col-layout">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Öğrencilere Mesaj ve Link Gönder</div>
+          </div>
+
+          <div class="field" style="margin-bottom: 12px;">
+            <label for="selectMsgTarget">Hedef</label>
+            <select id="selectMsgTarget" class="select">
+              <option value="all">Tüm Sınıf (Bağlı Tüm Tarayıcılar &amp; Ajanlar)</option>
+            </select>
+          </div>
+
+          <div class="field" style="margin-bottom: 12px;">
+            <label for="textareaMsgBody">Mesaj İçeriği (Metin içindeki https:// linkler otomatik tıklanabilir olur)</label>
+            <textarea
+              id="textareaMsgBody"
+              class="textarea"
+              placeholder="Örn: Arkadaşlar aşağıdaki bağlantıdan bugünkü etkinliği açın..."
+            ></textarea>
+          </div>
+
+          <div class="field" style="margin-bottom: 12px;">
+            <label for="inputMsgUrl">Paylaşılacak Link / URL (İsteğe Bağlı)</label>
+            <input
+              id="inputMsgUrl"
+              class="input"
+              type="url"
+              placeholder="Örn: https://scratch.mit.edu veya https://eba.gov.tr"
+            >
+          </div>
+
+          <div class="classroom-row" style="justify-content: space-between; margin-top: 14px;">
+            <label class="checkbox-field">
+              <input id="chkOpenUrlAuto" type="checkbox" checked>
+              <span>Bağlantıyı öğrenci ajanlarında tarayıcıda otomatik aç</span>
+            </label>
+
+            <button id="btnSendMsg" class="btn btn-primary" type="button">
+              Mesajı Gönder
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Gönderilen Mesajlar</div>
+          </div>
+          <div id="sentMsgHistory" class="msg-history-list">
+            <div class="empty-list">Bu oturumda henüz mesaj gönderilmedi.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: AYARLAR ==================== -->
+    <section id="tab-settings" class="tab-panel hidden">
+      <div class="two-col-layout">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Giriş ve Güvenlik Ayarları</div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Açılışta PIN / Şifre Sor</div>
+              <div class="setting-desc">
+                Açıkken öğretmen paneli her açılışta PIN/şifre ister. Kapalıyken bu bilgisayardan (<code>localhost</code>) doğrudan giriş yapılır; yerel ağdaki diğer bilgisayarlardan erişimde PIN sorulmaya devam eder.
+              </div>
+            </div>
+            <label class="switch" title="Açılışta şifre sorma seçeneği">
+              <input id="chkRequireTeacherPin" type="checkbox">
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Görünüm Teması</div>
+              <div class="setting-desc">
+                Öğretmen paneli için koyu veya açık renk temasını seçin (tarayıcıda otomatik saklanır).
+              </div>
+            </div>
+            <div class="theme-toggle-group">
+              <button id="btnThemeDark" class="btn btn-secondary btn-sm active" type="button">&#127769; Koyu Tema</button>
+              <button id="btnThemeLight" class="btn btn-secondary btn-sm" type="button">&#9728; Açık Tema</button>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="field" style="margin-bottom: 10px;">
+            <label for="inputNewSettingsPin">Öğretmen &amp; Ajan PIN / Şifresini Değiştir (En az 4 karakter)</label>
+            <div class="classroom-row">
+              <input
+                id="inputNewSettingsPin"
+                class="input"
+                type="password"
+                maxlength="32"
+                placeholder="Yeni PIN / şifre girin..."
+                autocomplete="new-password"
+              >
+              <button id="btnSaveNewPin" class="btn btn-primary" type="button">
+                PIN'i Güncelle
+              </button>
+            </div>
+            <p class="hint-text" style="margin-top: 6px;">
+              Not: PIN değiştirildiğinde yeni kurulacak veya yeniden bağlanacak öğrenci ajanlarının aynı PIN değerini kullanması gerekir.
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Sunucu Bilgileri</div>
+          </div>
+          <div class="info-kv-list">
+            <div class="info-kv">
+              <span>Öğretmen Paneli</span>
+              <strong id="settingsTeacherUrl">-</strong>
+            </div>
+            <div class="info-kv">
+              <span>Yerel Ağ Adresi</span>
+              <strong id="settingsStudentUrl">-</strong>
+            </div>
+            <div class="info-kv">
+              <span>Açılış Şifre Koruması</span>
+              <strong id="settingsPinStatus">Kapalı (localhost serbest)</strong>
+            </div>
+            <div class="info-kv">
+              <span>Varsayılan Sınıf Kuralı</span>
+              <strong>Kamera Kapalı • Genel Ses Kısık</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==================== REMOTE CONTROL MODAL ==================== -->
+  <div id="remoteModal" class="remote-modal-backdrop hidden">
+    <div class="remote-modal-header">
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <strong id="remoteTargetName" style="font-size: 1rem;">PC-01</strong>
+        <span id="remoteTargetMeta" class="badge info"><span class="dot"></span><span>Bağlanıyor...</span></span>
+        <span id="remoteLockIndicator" class="badge warn"><span class="dot"></span><span>Öğrenci Klavye/Faresi Kilitli</span></span>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <button id="btnRemoteToggleControl" class="btn btn-success btn-sm active" type="button">
+          Kontrol: AÇIK (Fare &amp; Klavye)
+        </button>
+        <button id="btnRemoteFullscreen" class="btn btn-secondary btn-sm" type="button">Tam Ekran</button>
+        <button id="btnRemoteClose" class="btn btn-secondary btn-sm" type="button">Kapat (ESC)</button>
+      </div>
+    </div>
+
+    <div id="remoteScreenBody" class="remote-modal-body" tabindex="0">
+      <div id="remoteLoadingText" class="hint-text">Öğrenci ekran görüntüsü bekleniyor...</div>
+      <img id="remoteScreenImg" class="remote-screen-img controlling hidden" alt="Öğrenci Ekranı">
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM CONFIRMATION MODAL ==================== -->
+  <div id="confirmModal" class="modal-backdrop confirm-backdrop hidden">
+    <div class="modal-card" style="max-width: 430px;">
+      <div id="confirmModalIcon" class="confirm-icon">&#9888;</div>
+      <h3 id="confirmModalTitle">İşlemi Onayla</h3>
+      <p id="confirmModalMessage" style="margin-bottom: 6px; color: var(--text);"></p>
+      <div class="modal-actions">
+        <button id="btnConfirmCancel" class="btn btn-secondary" type="button">Vazgeç</button>
+        <button id="btnConfirmOk" class="btn btn-danger" type="button">Onayla</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
