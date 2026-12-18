@@ -228,6 +228,8 @@ type Hub struct {
 	messages        []ClassroomMessage
 	sharedFiles     map[string]*SharedFile
 	sharedFileOrder []string
+	agentUpdates    map[string]*AgentUpdate
+	latestUpdateID  string
 	filesDir        string
 
 	port      int
@@ -259,6 +261,7 @@ func NewHub(port int, udpMin, udpMax uint16, pin string) (*Hub, error) {
 		agents:               make(map[string]*Agent),
 		sessions:             make(map[string]time.Time),
 		sharedFiles:          make(map[string]*SharedFile),
+		agentUpdates:         make(map[string]*AgentUpdate),
 		filesDir:             filesDir,
 		pin:                  strings.TrimSpace(pin),
 		globalCameraBlocked:  true,                // Varsayılan olarak kamera kapalı
@@ -463,8 +466,9 @@ func (h *Hub) ServeWS(w http.ResponseWriter, r *http.Request) {
 		name := sanitizeName(r.URL.Query().Get("name"))
 		osName := sanitizeName(r.URL.Query().Get("os"))
 		arch := sanitizeName(r.URL.Query().Get("arch"))
+		ver := sanitizeName(r.URL.Query().Get("ver"))
 		ip := extractClientIP(r)
-		h.handleAgentWS(wsClient, name, ip, osName, arch)
+		h.handleAgentWS(wsClient, name, ip, osName, arch, ver)
 	case "student":
 		name := sanitizeName(r.URL.Query().Get("name"))
 		ip := extractClientIP(r)
@@ -494,6 +498,7 @@ func (h *Hub) handleTeacherWS(ws *WSClient) {
 	h.BroadcastStudentList()
 	h.BroadcastAgentList()
 	h.BroadcastFileList()
+	h.BroadcastAgentUpdateStatus()
 	h.sendCachedThumbnailsToTeacher(teacher)
 
 	defer func() {

@@ -41,7 +41,7 @@
 
 ### 3. Kilitli 3 Seçenekli Ses Yönetimi & Genel Kamera Kontrolü
 - **Genel & Öğrenci Bazlı 3 Modlu Ses Politikası:**
-  - **Sesi Kıs (Kilitli — Varsayılan):** Öğrenci bilgisayarının sesini kısar ve öğrencinin görev çubuğu veya klavyeden sesi açmasını engeller (Windows'ta saf Go Core Audio COM ile 0 CPU yükü; Linux'ta `wpctl` / `pactl` / `amixer`).
+  - **Sesi Kıs (Kilitli — Varsayılan):** Öğrenci bilgisayarının sesini kısar, ses düzeyini `%0` seviyesinde kilitler ve öğrencinin görev çubuğu veya klavyedeki ses açma (`Volume Up` / `Volume Mute`) tuşlarıyla sesi açmasını engeller (Windows'ta saf Go Core Audio COM + düşük seviyeli klavye kancası ile 0 CPU yükü; Linux'ta `wpctl` / `pactl` / `amixer`).
   - **Sesi Aç (Kilitli):** Sesi açar ve öğrencinin kısmasını engeller.
   - **Öğrenciye Bırak:** Ses kontrolünü serbest bırakır.
   - Her öğrenci kartının üst başlığında (`WIN` / `LINUX` etiketinin yanında) renkli hoparlör ikonu ve kart altında açılır **Ses ▾** menüsü bulunur.
@@ -61,6 +61,7 @@
 - **Ayarlar Sekmesi:**
   - **Açılışta PIN / Şifre Sor:** İsteğe bağlıdır (kalıcı olarak `config.json` dosyasına kaydedilir). Kapalıyken öğretmen bilgisayarından (`localhost`) şifresiz giriş yapılır; yerel ağdaki diğer bilgisayarlardan `/teacher` erişimi her zaman PIN ile korunur.
   - **PIN / Şifre Değiştirme** ve **🌙 Koyu Tema / ☀ Açık Tema** seçimi.
+  - **Öğrenci Ajanlarını Uzaktan Güncelle (OTA):** Yeni derlenen `lancast-agent-bg.exe` (Windows) veya `lancast-agent` (Linux) dosyasını doğrudan Ayarlar sekmesinden yükleyerek bağlı tüm (veya seçili) öğrenci ajanlarını SHA-256 ve PE/ELF doğrulamasıyla tek tıkla otomatik güncelleyip yeniden başlatabilirsiniz.
 - **Tek Tıkla Kalıcı Kurulum & Otomatik Başlatma:** Hem `lancast.exe` hem `lancast-agent-bg.exe` ilk çalıştırmada kendini kalıcı klasöre kurar, işletim sistemi başlangıcına eklenir ve bilgisayar her açıldığında otomatik çalışır.
 - **Otomatik Ağ Keşfi (UDP Discovery):** Öğretmen bilgisayarının IP adresi değişse bile öğrenci ajanları tüm yerel alt ağ yayın adresleri üzerinden öğretmen sunucusunu otomatik bulur ve yeniden bağlanır.
 
@@ -86,6 +87,7 @@ lancast/
 │   ├── main.go                   # Öğrenci ajanı giriş noktası, otomatik keşif, yeniden bağlanma, ses bekçisi
 │   ├── screen.go                 # CGO'suz ekran yakalama (kbinani/screenshot) ve JPEG ölçekleme
 │   ├── install*.go               # Öğrenci ajanı tek tıkla kurulum, güncelleme ve kaldırma (-uninstall)
+│   ├── update.go                 # Uzaktan (OTA) güvenli ajan indirme, SHA-256 + PE/ELF doğrulama ve atomik geçiş
 │   ├── control_windows.go        # Windows SendInput, klavye/fare kancası, Core Audio COM, kamera, güç
 │   ├── control_linux.go          # Linux xdotool, xinput kilidi, PipeWire/PulseAudio/ALSA, kamera, güç
 │   ├── lockscreen_*.go           # Siyah kilit ekranı ve gezinen kilit ikonu (Win32 GDI / Linux Tkinter)

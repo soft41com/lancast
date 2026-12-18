@@ -14,6 +14,7 @@ import (
 
 var (
 	procCreateMutexW = kernel32.NewProc("CreateMutexW")
+	procCloseHandle  = kernel32.NewProc("CloseHandle")
 	singletonHandle  uintptr
 )
 
@@ -115,4 +116,26 @@ func acquireSingleInstance() bool {
 	}
 	singletonHandle = h
 	return true
+}
+
+func releaseSingleInstance() {
+	if singletonHandle != 0 {
+		_, _, _ = procCloseHandle.Call(singletonHandle)
+		singletonHandle = 0
+	}
+}
+
+func applyBinarySwap(currentExe, tmpPath string) error {
+	oldPath := currentExe + ".old"
+	_ = os.Remove(oldPath)
+	// Windows allows renaming a running executable so we can place the new binary at currentExe
+	if err := os.Rename(currentExe, oldPath); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpPath, currentExe); err != nil {
+		// Rollback so the student PC is never left without an agent binary
+		_ = os.Rename(oldPath, currentExe)
+		return err
+	}
+	return nil
 }

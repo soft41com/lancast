@@ -1,6 +1,8 @@
 package sfu
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -71,6 +73,35 @@ type SharedFileInfo struct {
 	FailedCount  int    `json:"failedCount"`
 }
 
+// AgentUpdate tracks an over-the-air student agent binary update pushed by the teacher.
+type AgentUpdate struct {
+	ID            string
+	OS            string
+	FileName      string
+	Size          int64
+	SHA256        string
+	SentAt        string
+	DiskPath      string
+	TotalTargets  int
+	SuccessCount  int
+	FailedCount   int
+	mu            sync.Mutex
+	reportedFrom  map[string]bool
+}
+
+// AgentUpdateInfo is the immutable JSON status sent to the teacher panel.
+type AgentUpdateInfo struct {
+	ID           string `json:"id"`
+	OS           string `json:"os"`
+	FileName     string `json:"fileName"`
+	Size         int64  `json:"size"`
+	SHA256       string `json:"sha256"`
+	SentAt       string `json:"sentAt"`
+	TotalTargets int    `json:"totalTargets"`
+	SuccessCount int    `json:"successCount"`
+	FailedCount  int    `json:"failedCount"`
+}
+
 // AgentInfo is the JSON snapshot of a connected student lab agent sent to the teacher panel.
 type AgentInfo struct {
 	ID           string `json:"id"`
@@ -78,6 +109,7 @@ type AgentInfo struct {
 	IP           string `json:"ip"`
 	OS           string `json:"os"`
 	Arch         string `json:"arch"`
+	Version      string `json:"version,omitempty"`
 	ConnectedAt  string `json:"connectedAt"`
 	AudioMode    string `json:"audioMode"` // locked_mute | locked_unmute | free
 	InputLocked  bool   `json:"inputLocked"`
@@ -93,6 +125,7 @@ type Agent struct {
 	IP          string
 	OS          string
 	Arch        string
+	Version     string
 	ConnectedAt time.Time
 	ws          *WSClient
 
@@ -121,12 +154,13 @@ type agentIncomingMessage struct {
 	FileID       string `json:"fileId,omitempty"`
 	FileName     string `json:"fileName,omitempty"`
 	SavedPath    string `json:"savedPath,omitempty"`
+	UpdateID     string `json:"updateId,omitempty"`
 	OK           bool   `json:"ok,omitempty"`
 	Note         string `json:"note,omitempty"`
 	Error        string `json:"error,omitempty"`
 }
 
-func (h *Hub) handleAgentWS(ws *WSClient, name, ip, osName, arch string) {
+func (h *Hub) handleAgentWS(ws *WSClient, name, ip, osName, arch, ver string) {
 	id := generateID()
 	if name == "" {
 		name = "PC-" + id[:4]
@@ -152,6 +186,7 @@ func (h *Hub) handleAgentWS(ws *WSClient, name, ip, osName, arch string) {
 		IP:                ip,
 		OS:                osName,
 		Arch:              arch,
+		Version:           ver,
 		ConnectedAt:       time.Now(),
 		ws:                ws,
 		name:              name,
@@ -162,7 +197,7 @@ func (h *Hub) handleAgentWS(ws *WSClient, name, ip, osName, arch string) {
 	h.agents[id] = agent
 	h.mu.Unlock()
 
-	log.Printf("[Agent] Connected: %s (%s, %s/%s) [id=%s]", name, ip, osName, arch, id)
+	log.Printf("[Agent] Connected: %s (%s, %s/%s, ver=%s) [id=%s]", name, ip, osName, arch, ver, id)
 
 	// Push initial configuration & active classroom policies immediately on connect
 	ws.SendJSON(map[string]any{
@@ -298,6 +333,9 @@ func (h *Hub) handleAgentWS(ws *WSClient, name, ip, osName, arch string) {
 
 		case "file_result":
 			h.recordFileDelivery(msg.FileID, agent.ID, agent.getName(), msg.OK, msg.SavedPath, msg.Error)
+
+		case "update_result":
+			h.recordAgentUpdateResult(msg.UpdateID, agent.ID, agent.getName(), msg.OK, msg.Error)
 		}
 	}
 }
@@ -346,6 +384,7 @@ func (h *Hub) BroadcastAgentList() {
 			IP:           a.IP,
 			OS:           a.OS,
 			Arch:         a.Arch,
+			Version:      a.Version,
 			ConnectedAt:  a.ConnectedAt.Format("15:04:05"),
 			AudioMode:    a.audioMode,
 			InputLocked:  a.inputLocked,
@@ -829,6 +868,156 @@ func (h *Hub) DeleteSharedFile(id string) {
 		_ = os.Remove(sf.DiskPath)
 	}
 	h.BroadcastFileList()
+}
+
+// SaveAndPushAgentUpdate stores an uploaded student agent binary, computes its SHA-256 hash,
+// and triggers an over-the-air self-update on all matching connected agents.
+func (h *Hub) SaveAndPushAgentUpdate(fileName, targetOS, targetID string, r io.Reader) (*AgentUpdate, error) {
+	cleanName := sanitizeFileName(fileName)
+	if cleanName == "" {
+		return nil, fmt.Errorf("geçersiz ajan dosya adı")
+	}
+
+	osLower := strings.ToLower(strings.TrimSpace(targetOS))
+	if osLower == "" || osLower == "auto" {
+		if strings.HasSuffix(strings.ToLower(cleanName), ".exe") {
+			osLower = "windows"
+		} else {
+			osLower = "linux"
+		}
+	}
+	if osLower != "windows" && osLower != "linux" {
+		return nil, fmt.Errorf("desteklenmeyen işletim sistemi: %s", osLower)
+	}
+
+	id := generateID()
+	diskPath := filepath.Join(h.filesDir, "agent_update_"+id+"_"+cleanName)
+
+	dst, err := os.Create(diskPath)
+	if err != nil {
+		return nil, err
+	}
+	hasher := sha256.New()
+	written, copyErr := io.Copy(io.MultiWriter(dst, hasher), r)
+	closeErr := dst.Close()
+	if copyErr != nil {
+		_ = os.Remove(diskPath)
+		return nil, copyErr
+	}
+	if closeErr != nil {
+		_ = os.Remove(diskPath)
+		return nil, closeErr
+	}
+	if written < 1024*1024 {
+		_ = os.Remove(diskPath)
+		return nil, fmt.Errorf("yüklenen dosya geçerli bir LANcast ajanı değil (boyut çok küçük: %s)", formatBytes(written))
+	}
+
+	sumHex := hex.EncodeToString(hasher.Sum(nil))
+	candidates := h.resolveTargetAgents(targetID)
+	var matching []*Agent
+	for _, a := range candidates {
+		if strings.EqualFold(a.OS, osLower) {
+			matching = append(matching, a)
+		}
+	}
+
+	upd := &AgentUpdate{
+		ID:           id,
+		OS:           osLower,
+		FileName:     cleanName,
+		Size:         written,
+		SHA256:       sumHex,
+		SentAt:       time.Now().Format("15:04:05"),
+		DiskPath:     diskPath,
+		TotalTargets: len(matching),
+		reportedFrom: make(map[string]bool),
+	}
+
+	h.mu.Lock()
+	h.agentUpdates[id] = upd
+	h.latestUpdateID = id
+	h.mu.Unlock()
+
+	for _, a := range matching {
+		a.ws.SendJSON(map[string]any{
+			"type":     "self_update",
+			"updateId": upd.ID,
+			"fileName": upd.FileName,
+			"sha256":   upd.SHA256,
+			"size":     upd.Size,
+		})
+	}
+
+	h.BroadcastAgentUpdateStatus()
+	log.Printf("[OTA] Pushed %s agent update %q (%s, sha256=%s...) to %d matching agent(s)",
+		osLower, cleanName, formatBytes(written), sumHex[:12], len(matching))
+	return upd, nil
+}
+
+// GetAgentUpdate returns a stored agent update binary record by ID.
+func (h *Hub) GetAgentUpdate(id string) *AgentUpdate {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return h.agentUpdates[id]
+}
+
+func (h *Hub) recordAgentUpdateResult(updateID, agentID, agentName string, ok bool, errMsg string) {
+	h.mu.RLock()
+	upd := h.agentUpdates[updateID]
+	h.mu.RUnlock()
+	if upd == nil {
+		return
+	}
+
+	upd.mu.Lock()
+	if !upd.reportedFrom[agentID] {
+		upd.reportedFrom[agentID] = true
+		if ok {
+			upd.SuccessCount++
+		} else {
+			upd.FailedCount++
+		}
+	}
+	upd.mu.Unlock()
+
+	h.BroadcastAgentUpdateStatus()
+	if !ok && errMsg != "" {
+		h.notifyTeacher(fmt.Sprintf("%s ajan güncelleme hatası: %s", agentName, errMsg))
+	} else if ok {
+		log.Printf("[OTA] %s successfully staged update %q and is restarting", agentName, upd.FileName)
+	}
+}
+
+// BroadcastAgentUpdateStatus sends the latest OTA agent update delivery progress to the teacher panel.
+func (h *Hub) BroadcastAgentUpdateStatus() {
+	h.mu.RLock()
+	teacher := h.teacher
+	latestID := h.latestUpdateID
+	upd := h.agentUpdates[latestID]
+	h.mu.RUnlock()
+
+	if teacher == nil || upd == nil {
+		return
+	}
+	upd.mu.Lock()
+	info := AgentUpdateInfo{
+		ID:           upd.ID,
+		OS:           upd.OS,
+		FileName:     upd.FileName,
+		Size:         upd.Size,
+		SHA256:       upd.SHA256,
+		SentAt:       upd.SentAt,
+		TotalTargets: upd.TotalTargets,
+		SuccessCount: upd.SuccessCount,
+		FailedCount:  upd.FailedCount,
+	}
+	upd.mu.Unlock()
+
+	teacher.ws.SendJSON(SignalMessage{
+		Type: "agent_update_status",
+		Data: info,
+	})
 }
 
 // BroadcastFileList sends the current shared files list & delivery stats to the teacher.

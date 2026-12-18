@@ -365,6 +365,69 @@ func main() {
 		http.ServeFile(w, r, sf.DiskPath)
 	})
 
+	// OTA Agent Update: Upload new student agent binary & push to matching connected agents
+	mux.HandleFunc("/api/agent-update/push", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if !hub.IsTeacherAuthenticated(r) {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, 60<<20)
+		if err := r.ParseMultipartForm(20 << 20); err != nil {
+			http.Error(w, "Ajan dosyası yüklenemedi: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+
+		fh, header, err := r.FormFile("file")
+		if err != nil {
+			http.Error(w, "Güncel ajan dosyası seçilmedi", http.StatusBadRequest)
+			return
+		}
+		defer fh.Close()
+
+		targetOS := r.FormValue("targetOs")
+		targetID := r.FormValue("targetId")
+
+		upd, saveErr := hub.SaveAndPushAgentUpdate(header.Filename, targetOS, targetID, fh)
+		if saveErr != nil {
+			http.Error(w, saveErr.Error(), http.StatusBadRequest)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"ok":           true,
+			"id":           upd.ID,
+			"os":           upd.OS,
+			"fileName":     upd.FileName,
+			"totalTargets": upd.TotalTargets,
+		})
+	})
+
+	// OTA Agent Update: Authenticated binary download for student agents
+	mux.HandleFunc("/api/agent-update/", func(w http.ResponseWriter, r *http.Request) {
+		updateID := strings.TrimPrefix(r.URL.Path, "/api/agent-update/")
+		if updateID == "" {
+			http.NotFound(w, r)
+			return
+		}
+		if !hub.IsTeacherAuthenticated(r) && !hub.VerifyPIN(r.URL.Query().Get("pin")) {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		upd := hub.GetAgentUpdate(updateID)
+		if upd == nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Header().Set("Cache-Control", "no-store")
+		http.ServeFile(w, r, upd.DiskPath)
+	})
+
 	mux.HandleFunc("/teacher", serveEmbeddedFile("teacher.html", "text/html; charset=utf-8"))
 	mux.HandleFunc("/teacher/", serveEmbeddedFile("teacher.html", "text/html; charset=utf-8"))
 	mux.HandleFunc("/style.css", serveEmbeddedFile("style.css", "text/css; charset=utf-8"))

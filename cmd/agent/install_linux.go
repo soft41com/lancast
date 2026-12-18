@@ -105,3 +105,18 @@ func acquireSingleInstance() bool {
 	_ = os.WriteFile(pidPath, []byte(strconv.Itoa(os.Getpid())), 0o644)
 	return true
 }
+
+func releaseSingleInstance() {
+	if lockFileHandle != nil {
+		_ = syscall.Flock(int(lockFileHandle.Fd()), syscall.LOCK_UN)
+		_ = lockFileHandle.Close()
+		lockFileHandle = nil
+	}
+}
+
+func applyBinarySwap(currentExe, tmpPath string) error {
+	if err := os.Chmod(tmpPath, 0o755); err != nil {
+		return err
+	}
+	return os.Rename(tmpPath, currentExe)
+}

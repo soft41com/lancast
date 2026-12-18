@@ -450,26 +450,83 @@
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Sunucu Bilgileri</div>
+        <div class="main-column">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Öğrenci Ajanlarını Uzaktan Güncelle (OTA)</div>
+              <span id="agentUpdateCountBadge" class="badge info">
+                <span class="dot"></span>
+                <span id="agentUpdateCountText">0 Bağlı Ajan</span>
+              </span>
+            </div>
+
+            <p class="hint-text" style="margin-bottom: 12px;">
+              Yeni derlenen <strong>lancast-agent-bg.exe</strong> (Windows) veya <strong>lancast-agent</strong> (Linux) dosyasını seçip gönderin. Bağlı öğrenci bilgisayarları dosyayı SHA-256 doğrulamasıyla indirir, kendini otomatik günceller ve birkaç saniye içinde yeniden bağlanır.
+            </p>
+
+            <div class="classroom-row" style="margin-bottom: 12px;">
+              <div class="field" style="flex: 1;">
+                <label for="selectAgentUpdateOS">Hedef İşletim Sistemi</label>
+                <select id="selectAgentUpdateOS" class="select">
+                  <option value="auto" selected>Otomatik Algıla (.exe = Windows)</option>
+                  <option value="windows">Windows (amd64)</option>
+                  <option value="linux">Linux / Pardus (amd64)</option>
+                </select>
+              </div>
+              <div class="field" style="flex: 1;">
+                <label for="selectAgentUpdateTarget">Hedef Bilgisayar</label>
+                <select id="selectAgentUpdateTarget" class="select">
+                  <option value="all">Bağlı Tüm Uygun Bilgisayarlar</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="agentUpdateDropzone" class="dropzone" style="padding: 18px 16px;">
+              <input id="inputAgentUpdateFile" type="file" accept=".exe,*" class="hidden">
+              <div style="font-size: 1.4rem; margin-bottom: 4px;">&#128640;</div>
+              <strong id="agentUpdateFileLabel">Güncel ajan dosyasını seçmek için tıklayın veya sürükleyin</strong>
+              <p class="hint-text" style="margin-top: 3px;">Örn: dist\lancast-agent-bg.exe veya dist\lancast-agent</p>
+            </div>
+
+            <div class="classroom-row" style="justify-content: space-between;">
+              <span id="agentUpdateHint" class="hint-text">Dosya seçilmedi.</span>
+              <button id="btnPushAgentUpdate" class="btn btn-primary" type="button" disabled>
+                Güncel Ajanı Gönder ve Güncelle
+              </button>
+            </div>
+
+            <div id="agentUpdateStatusBox" class="shared-file-card hidden" style="margin-top: 14px;">
+              <div class="shared-file-top">
+                <div>
+                  <div id="agentUpdateStatusName" class="shared-file-name">-</div>
+                  <div id="agentUpdateStatusMeta" class="hint-text">-</div>
+                </div>
+                <span id="agentUpdateProgressBadge" class="badge info">0/0 Güncellendi</span>
+              </div>
+            </div>
           </div>
-          <div class="info-kv-list">
-            <div class="info-kv">
-              <span>Öğretmen Paneli</span>
-              <strong id="settingsTeacherUrl">-</strong>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Sunucu Bilgileri</div>
             </div>
-            <div class="info-kv">
-              <span>Yerel Ağ Adresi</span>
-              <strong id="settingsStudentUrl">-</strong>
-            </div>
-            <div class="info-kv">
-              <span>Açılış Şifre Koruması</span>
-              <strong id="settingsPinStatus">Kapalı (localhost serbest)</strong>
-            </div>
-            <div class="info-kv">
-              <span>Varsayılan Sınıf Kuralı</span>
-              <strong>Kamera Kapalı • Genel Ses Kısık</strong>
+            <div class="info-kv-list">
+              <div class="info-kv">
+                <span>Öğretmen Paneli</span>
+                <strong id="settingsTeacherUrl">-</strong>
+              </div>
+              <div class="info-kv">
+                <span>Yerel Ağ Adresi</span>
+                <strong id="settingsStudentUrl">-</strong>
+              </div>
+              <div class="info-kv">
+                <span>Açılış Şifre Koruması</span>
+                <strong id="settingsPinStatus">Kapalı (localhost serbest)</strong>
+              </div>
+              <div class="info-kv">
+                <span>Varsayılan Sınıf Kuralı</span>
+                <strong>Kamera Kapalı • Genel Ses Kısık</strong>
+              </div>
             </div>
           </div>
         </div>

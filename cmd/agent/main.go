@@ -23,26 +23,30 @@ import (
 	"lancast/sfu"
 )
 
+var agentVersion = "1.3.0"
+
 type serverCommand struct {
-	Type       string           `json:"type"`
-	ID         string           `json:"id,omitempty"`
-	Monitoring *bool            `json:"monitoring,omitempty"`
-	Remote     *bool            `json:"remote,omitempty"`
-	Input      *sfu.RemoteInput `json:"input,omitempty"`
+	Type        string           `json:"type"`
+	ID          string           `json:"id,omitempty"`
+	Monitoring  *bool            `json:"monitoring,omitempty"`
+	Remote      *bool            `json:"remote,omitempty"`
+	Input       *sfu.RemoteInput `json:"input,omitempty"`
 	Action      string           `json:"action,omitempty"`
 	Active      bool             `json:"active,omitempty"`
 	Mode        string           `json:"mode,omitempty"`
-	Muted      bool             `json:"muted,omitempty"`
+	Muted       bool             `json:"muted,omitempty"`
 	Blocked     bool             `json:"blocked,omitempty"`
 	Locked      bool             `json:"locked,omitempty"`
 	BlackScreen bool             `json:"blackScreen,omitempty"`
 	Message     string           `json:"message,omitempty"`
-	URL        string           `json:"url,omitempty"`
-	OpenURL    bool             `json:"openUrl,omitempty"`
-	FileID     string           `json:"fileId,omitempty"`
-	FileName   string           `json:"fileName,omitempty"`
-	Subfolder  string           `json:"subfolder,omitempty"`
-	Size       int64            `json:"size,omitempty"`
+	URL         string           `json:"url,omitempty"`
+	OpenURL     bool             `json:"openUrl,omitempty"`
+	FileID      string           `json:"fileId,omitempty"`
+	FileName    string           `json:"fileName,omitempty"`
+	Subfolder   string           `json:"subfolder,omitempty"`
+	UpdateID    string           `json:"updateId,omitempty"`
+	SHA256      string           `json:"sha256,omitempty"`
+	Size        int64            `json:"size,omitempty"`
 }
 
 type agentConn struct {
@@ -102,6 +106,9 @@ func main() {
 	} else {
 		cfg = resolvedCfg
 	}
+
+	// Clean up any leftover .old backup from a prior Windows OTA update
+	cleanupOldUpdateBinary()
 
 	// Prevent duplicate agent instances on the same student computer
 	if !acquireSingleInstance() {
@@ -519,6 +526,11 @@ func runAgentSession(baseHTTP, wsURL, pin string, thumbInterval time.Duration, r
 				})
 			}(cmd.FileID, cmd.FileName, cmd.Subfolder)
 
+		case "self_update":
+			if cmd.UpdateID != "" {
+				go performSelfUpdate(ac, baseHTTP, pin, cmd.UpdateID, cmd.SHA256)
+			}
+
 		case "message":
 			go func(text, link string, openLink bool) {
 				if openLink && link != "" {
@@ -631,6 +643,7 @@ func buildAgentURLs(serverHTTP, name, pin string) (string, string, error) {
 	q.Set("pin", pin)
 	q.Set("os", runtime.GOOS)
 	q.Set("arch", runtime.GOARCH)
+	q.Set("ver", agentVersion)
 	wsU.RawQuery = q.Encode()
 	return baseHTTP, wsU.String(), nil
 }

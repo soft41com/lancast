@@ -166,7 +166,7 @@
     const btnSendMsg = document.getElementById('btnSendMsg');
     const sentMsgHistory = document.getElementById('sentMsgHistory');
 
-    // Tab 5: Settings
+    // Tab 5: Settings & OTA Agent Updater
     const chkRequireTeacherPin = document.getElementById('chkRequireTeacherPin');
     const btnThemeDark = document.getElementById('btnThemeDark');
     const btnThemeLight = document.getElementById('btnThemeLight');
@@ -175,6 +175,19 @@
     const settingsTeacherUrl = document.getElementById('settingsTeacherUrl');
     const settingsStudentUrl = document.getElementById('settingsStudentUrl');
     const settingsPinStatus = document.getElementById('settingsPinStatus');
+
+    const agentUpdateCountText = document.getElementById('agentUpdateCountText');
+    const selectAgentUpdateOS = document.getElementById('selectAgentUpdateOS');
+    const selectAgentUpdateTarget = document.getElementById('selectAgentUpdateTarget');
+    const agentUpdateDropzone = document.getElementById('agentUpdateDropzone');
+    const inputAgentUpdateFile = document.getElementById('inputAgentUpdateFile');
+    const agentUpdateFileLabel = document.getElementById('agentUpdateFileLabel');
+    const agentUpdateHint = document.getElementById('agentUpdateHint');
+    const btnPushAgentUpdate = document.getElementById('btnPushAgentUpdate');
+    const agentUpdateStatusBox = document.getElementById('agentUpdateStatusBox');
+    const agentUpdateStatusName = document.getElementById('agentUpdateStatusName');
+    const agentUpdateStatusMeta = document.getElementById('agentUpdateStatusMeta');
+    const agentUpdateProgressBadge = document.getElementById('agentUpdateProgressBadge');
 
     // Remote Control Modal
     const remoteModal = document.getElementById('remoteModal');
@@ -224,6 +237,7 @@
       }
     } catch {}
     let pendingUploadFiles = [];
+    let selectedAgentUpdateFile = null;
 
     // Remote control state
     let remoteAgentId = null;
@@ -533,6 +547,9 @@
 
       tabAgentCount.textContent = String(sortedAgents.length);
       monitorAgentCountText.textContent = `${sortedAgents.length} Bilgisayar Bağlı`;
+      if (agentUpdateCountText) {
+        agentUpdateCountText.textContent = `${sortedAgents.length} Bağlı Ajan`;
+      }
 
       if (sortedAgents.length === 0) {
         monitorEmpty.classList.remove('hidden');
@@ -777,6 +794,21 @@
       selectFileTarget.innerHTML = fileOpts.join('');
       if ([...selectFileTarget.options].some((o) => o.value === prevFile)) {
         selectFileTarget.value = prevFile;
+      }
+
+      // OTA Agent Update target dropdown (with OS & Version info)
+      if (selectAgentUpdateTarget) {
+        const prevUpd = selectAgentUpdateTarget.value;
+        const updOpts = ['<option value="all">Bağlı Tüm Uygun Bilgisayarlar</option>'];
+        for (const a of agentsMap.values()) {
+          const osTag = (a.os || '?').toUpperCase();
+          const verTag = a.version ? ` • v${a.version}` : ' • eski sürüm';
+          updOpts.push(`<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${escapeHtml(osTag)}${escapeHtml(verTag)})</option>`);
+        }
+        selectAgentUpdateTarget.innerHTML = updOpts.join('');
+        if ([...selectAgentUpdateTarget.options].some((o) => o.value === prevUpd)) {
+          selectAgentUpdateTarget.value = prevUpd;
+        }
       }
     }
 
@@ -1380,6 +1412,98 @@
       }
     });
 
+    /* ---------------- OTA Agent Updater (Ayarlar) ---------------- */
+
+    function setAgentUpdateFile(file) {
+      selectedAgentUpdateFile = file || null;
+      if (!selectedAgentUpdateFile) {
+        agentUpdateFileLabel.textContent = 'Güncel ajan dosyasını seçmek için tıklayın veya sürükleyin';
+        agentUpdateHint.textContent = 'Dosya seçilmedi.';
+        btnPushAgentUpdate.disabled = true;
+        return;
+      }
+      agentUpdateFileLabel.textContent = `${selectedAgentUpdateFile.name} (${formatBytes(selectedAgentUpdateFile.size)})`;
+      const detectedOS = selectedAgentUpdateFile.name.toLowerCase().endsWith('.exe') ? 'Windows' : 'Linux';
+      agentUpdateHint.textContent = `Seçili dosya hazır (${detectedOS} ajanı)`;
+      btnPushAgentUpdate.disabled = false;
+    }
+
+    function renderAgentUpdateStatus(info) {
+      if (!info) return;
+      agentUpdateStatusBox.classList.remove('hidden');
+      agentUpdateStatusName.textContent = `${info.fileName} (${(info.os || '').toUpperCase()})`;
+      const shortSha = info.sha256 ? info.sha256.slice(0, 12) : '';
+      agentUpdateStatusMeta.textContent = `${formatBytes(info.size)} • ${info.sentAt} • SHA-256: ${shortSha}…`;
+      const done = info.totalTargets > 0 && info.successCount >= info.totalTargets;
+      agentUpdateProgressBadge.className = info.failedCount > 0 ? 'badge warn' : (done ? 'badge live' : 'badge info');
+      agentUpdateProgressBadge.textContent = info.failedCount > 0
+        ? `${info.successCount}/${info.totalTargets} Güncellendi (${info.failedCount} Hata)`
+        : `${info.successCount}/${info.totalTargets} Bilgisayar Güncellendi`;
+    }
+
+    agentUpdateDropzone.addEventListener('click', () => inputAgentUpdateFile.click());
+    inputAgentUpdateFile.addEventListener('change', () => {
+      if (inputAgentUpdateFile.files && inputAgentUpdateFile.files[0]) {
+        setAgentUpdateFile(inputAgentUpdateFile.files[0]);
+      }
+      inputAgentUpdateFile.value = '';
+    });
+    agentUpdateDropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      agentUpdateDropzone.classList.add('dragover');
+    });
+    agentUpdateDropzone.addEventListener('dragleave', () => agentUpdateDropzone.classList.remove('dragover'));
+    agentUpdateDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      agentUpdateDropzone.classList.remove('dragover');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        setAgentUpdateFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    btnPushAgentUpdate.addEventListener('click', async () => {
+      if (!selectedAgentUpdateFile) return;
+      const targetId = selectAgentUpdateTarget.value || 'all';
+      const targetOs = selectAgentUpdateOS.value || 'auto';
+      const targetOpt = selectAgentUpdateTarget.selectedOptions[0];
+      const targetLabel = targetOpt ? targetOpt.textContent : 'Tüm uygun bilgisayarlar';
+
+      const ok = await showConfirmModal({
+        title: 'Öğrenci Ajanlarını Güncelle',
+        message: `"${selectedAgentUpdateFile.name}" dosyası "${targetLabel}" hedefine gönderilecek ve ajanlar otomatik olarak güncellenip yeniden başlatılacak. Devam edilsin mi?`,
+        confirmText: 'Gönder ve Güncelle',
+        variant: 'warn'
+      });
+      if (!ok) return;
+
+      const form = new FormData();
+      form.append('file', selectedAgentUpdateFile, selectedAgentUpdateFile.name);
+      form.append('targetOs', targetOs);
+      form.append('targetId', targetId);
+
+      btnPushAgentUpdate.disabled = true;
+      agentUpdateHint.textContent = 'Güncel ajan yükleniyor ve öğrenci bilgisayarlarına gönderiliyor...';
+
+      try {
+        const res = await fetch('/api/agent-update/push', { method: 'POST', body: form });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(errText || `HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        setAgentUpdateFile(null);
+        if (data.totalTargets === 0) {
+          showToast('Uygun işletim sistemine sahip bağlı öğrenci ajanı bulunamadı');
+        } else {
+          showToast(`Güncelleme ${data.totalTargets} bilgisayara gönderildi; ajanlar birkaç saniye içinde yeniden bağlanacak`);
+        }
+      } catch (err) {
+        showToast('Ajan güncelleme hatası: ' + err.message);
+        agentUpdateHint.textContent = 'Hata: ' + err.message;
+        btnPushAgentUpdate.disabled = false;
+      }
+    });
+
     /* ---------------- Teacher WebSocket ---------------- */
 
     function connectWS() {
@@ -1437,6 +1561,10 @@
 
           case 'files_update':
             renderSharedFiles(msg.data);
+            break;
+
+          case 'agent_update_status':
+            renderAgentUpdateStatus(msg.data);
             break;
 
           case 'agent_frame':
