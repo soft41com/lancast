@@ -58,3 +58,14 @@ func TestInstallPathsAndConfigRoundTrip(t *testing.T) {
 		t.Fatalf("loadConfigFile mismatch: got=%+v want=%+v ok=%v", got, want, ok)
 	}
 }
+
+func TestVolumeKeyBlockerHookLifecycle(t *testing.T) {
+	setVolumeKeysBlocked(true)
+	if !volHookActive {
+		t.Fatalf("expected volHookActive=true after enabling")
+	}
+	setVolumeKeysBlocked(false)
+	if volHookActive {
+		t.Fatalf("expected volHookActive=false after disabling")
+	}
+}

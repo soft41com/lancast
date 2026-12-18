@@ -128,7 +128,7 @@ func main() {
 		cfg.RemoteFPS = 20
 	}
 
-	// Fail-safe: always close kiosk viewer, unlock student keyboard/mouse, and close black lock screen on exit
+	// Fail-safe: always close kiosk viewer, unlock student keyboard/mouse, volume keys, and close black lock screen on exit
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
 	go func() {
@@ -136,12 +136,14 @@ func main() {
 		setBroadcastViewer(false, "")
 		setLockScreenVisible(false)
 		setInputLocked(false)
+		setVolumeKeysBlocked(false)
 		os.Exit(0)
 	}()
 	defer func() {
 		setBroadcastViewer(false, "")
 		setLockScreenVisible(false)
 		setInputLocked(false)
+		setVolumeKeysBlocked(false)
 	}()
 
 	log.Printf("[LANcast Agent] Başlatılıyor: ad=%q os=%s/%s", cfg.Name, runtime.GOOS, runtime.GOARCH)
@@ -190,6 +192,7 @@ func main() {
 		setBroadcastViewer(false, "")
 		setLockScreenVisible(false)
 		setInputLocked(false)
+		setVolumeKeysBlocked(false)
 
 		if connectedDuration > 10*time.Second {
 			backoff = 2 * time.Second
@@ -274,9 +277,14 @@ func runAgentSession(baseHTTP, wsURL, pin string, thumbInterval time.Duration, r
 		})
 	}
 
-	// Audio policy enforcement watchdog: prevents student from bypassing locked_mute / locked_unmute
+	// Audio policy enforcement watchdog: blocks hardware volume keys AND enforces
+	// Mute + 0% volume every 150ms (Windows COM) / 500ms (Linux) so students cannot bypass lock.
 	go func() {
-		ticker := time.NewTicker(600 * time.Millisecond)
+		interval := 150 * time.Millisecond
+		if runtime.GOOS != "windows" {
+			interval = 500 * time.Millisecond
+		}
+		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 		for {
 			select {
@@ -286,12 +294,10 @@ func runAgentSession(baseHTTP, wsURL, pin string, thumbInterval time.Duration, r
 				mode, _ := audioMode.Load().(string)
 				switch mode {
 				case sfu.AudioModeLockedMute:
-					if muted, err := getSystemAudioMute(); err == nil && !muted {
-						_ = setSystemAudioMute(true)
-					}
+					_ = enforceLockedAudioMute()
 				case sfu.AudioModeLockedUnmute:
 					if muted, err := getSystemAudioMute(); err == nil && muted {
-						_ = setSystemAudioMute(false)
+						_ = restoreAudioUnmuted()
 					}
 				}
 			}
@@ -449,12 +455,16 @@ func runAgentSession(baseHTTP, wsURL, pin string, thumbInterval time.Duration, r
 				var note string
 				switch m {
 				case sfu.AudioModeLockedMute:
-					err = setSystemAudioMute(true)
-					note = "Ses kısıldı ve kilitlendi"
+					setVolumeKeysBlocked(true)
+					err = enforceLockedAudioMute()
+					note = "Ses kısıldı ve kilitlendi (klavye ses tuşları engellendi)"
 				case sfu.AudioModeLockedUnmute:
-					err = setSystemAudioMute(false)
-					note = "Ses açıldı ve kilitlendi"
+					setVolumeKeysBlocked(true)
+					err = restoreAudioUnmuted()
+					note = "Ses açıldı ve kilitlendi (klavye ses tuşları engellendi)"
 				default:
+					setVolumeKeysBlocked(false)
+					_ = restoreAudioUnmuted()
 					note = "Ses öğrenci kullanımına bırakıldı"
 				}
 				if err != nil {

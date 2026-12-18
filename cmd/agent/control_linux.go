@@ -253,6 +253,50 @@ func executePowerAction(action string) error {
 	}
 }
 
+func setVolumeKeysBlocked(_ bool) {
+	// On Linux, hardware volume keys are handled by desktop media daemons and countered
+	// immediately by enforceLockedAudioMute (mute + 0% volume).
+}
+
+func enforceLockedAudioMute() error {
+	if _, err := exec.LookPath("wpctl"); err == nil {
+		_ = exec.Command("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "0%").Run()
+		if runErr := exec.Command("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "1").Run(); runErr == nil {
+			return nil
+		}
+	}
+	if _, err := exec.LookPath("pactl"); err == nil {
+		_ = exec.Command("pactl", "set-sink-volume", "@DEFAULT_SINK@", "0%").Run()
+		if runErr := exec.Command("pactl", "set-sink-mute", "@DEFAULT_SINK@", "1").Run(); runErr == nil {
+			return nil
+		}
+	}
+	if _, err := exec.LookPath("amixer"); err == nil {
+		if runErr := exec.Command("amixer", "set", "Master", "0%", "mute").Run(); runErr == nil {
+			return nil
+		}
+	}
+	return setSystemAudioMute(true)
+}
+
+func restoreAudioUnmuted() error {
+	if _, err := exec.LookPath("wpctl"); err == nil {
+		_ = exec.Command("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0").Run()
+		_ = exec.Command("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "50%").Run()
+		return nil
+	}
+	if _, err := exec.LookPath("pactl"); err == nil {
+		_ = exec.Command("pactl", "set-sink-mute", "@DEFAULT_SINK@", "0").Run()
+		_ = exec.Command("pactl", "set-sink-volume", "@DEFAULT_SINK@", "50%").Run()
+		return nil
+	}
+	if _, err := exec.LookPath("amixer"); err == nil {
+		_ = exec.Command("amixer", "set", "Master", "50%", "unmute").Run()
+		return nil
+	}
+	return setSystemAudioMute(false)
+}
+
 func setSystemAudioMute(muted bool) error {
 	if _, err := exec.LookPath("wpctl"); err == nil {
 		val := "0"
