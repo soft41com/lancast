@@ -69,3 +69,17 @@ func TestVolumeKeyBlockerHookLifecycle(t *testing.T) {
 		t.Fatalf("expected volHookActive=false after disabling")
 	}
 }
+
+func TestDeepFreezeExePath(t *testing.T) {
+	p, err := deepFreezeExePath("passive")
+	if err != nil || p != `C:\Windows\pasifyap.exe` {
+		t.Fatalf("passive path = %q, err=%v", p, err)
+	}
+	a, err := deepFreezeExePath("active")
+	if err != nil || a != `C:\Windows\aktifyap.exe` {
+		t.Fatalf("active path = %q, err=%v", a, err)
+	}
+	if _, err := deepFreezeExePath("calc.exe"); err == nil {
+		t.Fatalf("expected invalid deepfreeze action to fail")
+	}
+}

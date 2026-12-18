@@ -230,6 +230,7 @@ type Hub struct {
 	sharedFileOrder []string
 	agentUpdates    map[string]*AgentUpdate
 	latestUpdateID  string
+	lastDeepFreeze  *DeepFreezeRun
 	filesDir        string
 
 	port      int
@@ -499,6 +500,7 @@ func (h *Hub) handleTeacherWS(ws *WSClient) {
 	h.BroadcastAgentList()
 	h.BroadcastFileList()
 	h.BroadcastAgentUpdateStatus()
+	h.BroadcastDeepFreezeStatus()
 	h.sendCachedThumbnailsToTeacher(teacher)
 
 	defer func() {
@@ -561,6 +563,8 @@ func (h *Hub) handleTeacherWS(ws *WSClient) {
 			}
 		case "power_cmd":
 			h.SendPowerCommand(msg.TargetID, msg.Action)
+		case "deepfreeze_cmd":
+			h.SendDeepFreezeCommand(msg.TargetID, msg.Action)
 		case "audio_cmd":
 			mode := msg.AudioMode
 			if mode == "" {

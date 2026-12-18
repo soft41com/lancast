@@ -39,6 +39,7 @@ var (
 	procCoCreateInstance    = ole32.NewProc("CoCreateInstance")
 	procCoTaskMemFree       = ole32.NewProc("CoTaskMemFree")
 	procSHGetKnownFolder    = shell32.NewProc("SHGetKnownFolderPath")
+	procShellExecuteW       = shell32.NewProc("ShellExecuteW")
 )
 
 func init() {
@@ -812,4 +813,56 @@ func openURLInBrowser(rawURL string) error {
 	cmd := exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", rawURL)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	return cmd.Start()
+}
+
+func deepFreezeExePath(action string) (string, error) {
+	switch action {
+	case "passive":
+		return `C:\Windows\pasifyap.exe`, nil
+	case "active":
+		return `C:\Windows\aktifyap.exe`, nil
+	default:
+		return "", fmt.Errorf("geçersiz Deep Freeze komutu: %s", action)
+	}
+}
+
+func executeDeepFreezeAction(action string) (string, error) {
+	exePath, err := deepFreezeExePath(action)
+	if err != nil {
+		return "", err
+	}
+
+	info, statErr := os.Stat(exePath)
+	if statErr != nil || info.IsDir() {
+		return "", fmt.Errorf("dosya bulunamadı: %s", exePath)
+	}
+
+	dir := filepath.Dir(exePath)
+	cmd := exec.Command(exePath)
+	cmd.Dir = dir
+	if err := cmd.Start(); err != nil {
+		// If the executable carries a UAC requireAdministrator manifest (ERROR_ELEVATION_REQUIRED = 740),
+		// invoke ShellExecuteW with "runas" so Windows can launch it elevated.
+		var errno syscall.Errno
+		if errors.As(err, &errno) && errno == 740 {
+			verbPtr, _ := syscall.UTF16PtrFromString("runas")
+			filePtr, _ := syscall.UTF16PtrFromString(exePath)
+			dirPtr, _ := syscall.UTF16PtrFromString(dir)
+			ret, _, callErr := procShellExecuteW.Call(
+				0,
+				uintptr(unsafe.Pointer(verbPtr)),
+				uintptr(unsafe.Pointer(filePtr)),
+				0,
+				uintptr(unsafe.Pointer(dirPtr)),
+				1, // SW_SHOWNORMAL
+			)
+			if ret <= 32 {
+				return "", fmt.Errorf("%s yönetici olarak başlatılamadı (kod=%d): %v", exePath, ret, callErr)
+			}
+			return fmt.Sprintf("%s çalıştırıldı", exePath), nil
+		}
+		return "", fmt.Errorf("%s çalıştırılamadı: %w", exePath, err)
+	}
+
+	return fmt.Sprintf("%s çalıştırıldı", exePath), nil
 }

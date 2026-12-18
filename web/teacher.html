@@ -394,10 +394,11 @@
     <!-- ==================== TAB 5: AYARLAR ==================== -->
     <section id="tab-settings" class="tab-panel hidden">
       <div class="two-col-layout">
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Giriş ve Güvenlik Ayarları</div>
-          </div>
+        <div class="main-column">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Giriş ve Güvenlik Ayarları</div>
+            </div>
 
           <div class="setting-row">
             <div>
@@ -447,6 +448,42 @@
             <p class="hint-text" style="margin-top: 6px;">
               Not: PIN değiştirildiğinde yeni kurulacak veya yeniden bağlanacak öğrenci ajanlarının aynı PIN değerini kullanması gerekir.
             </p>
+          </div>
+        </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Deep Freeze Toplu Kontrolü</div>
+              <span class="badge info">
+                <span class="dot"></span>
+                <span id="deepFreezeCountText">0 Windows PC</span>
+              </span>
+            </div>
+
+            <p class="hint-text" style="margin-bottom: 14px;">
+              Bağlı tüm Windows öğrenci bilgisayarlarında Deep Freeze korumasını toplu olarak pasif veya aktif duruma getirin.
+              Komut verildiğinde öğrenci bilgisayarlarında sırasıyla <code>C:\Windows\pasifyap.exe</code> veya <code>C:\Windows\aktifyap.exe</code> dosyaları otomatik çalıştırılır.
+            </p>
+
+            <div class="classroom-row" style="gap: 10px;">
+              <button id="btnDeepFreezePassive" class="btn btn-warning active" type="button" style="flex: 1;">
+                &#128275; Hepsini Pasif Yap
+              </button>
+              <button id="btnDeepFreezeActive" class="btn btn-success active" type="button" style="flex: 1;">
+                &#10052; Hepsini Aktif Yap
+              </button>
+            </div>
+
+            <div id="deepFreezeStatusBox" class="shared-file-card hidden" style="margin-top: 14px;">
+              <div class="shared-file-top">
+                <div>
+                  <div id="deepFreezeStatusName" class="shared-file-name">-</div>
+                  <div id="deepFreezeStatusMeta" class="hint-text">-</div>
+                </div>
+                <span id="deepFreezeProgressBadge" class="badge info">0/0 Çalıştırıldı</span>
+              </div>
+              <div id="deepFreezeErrorList" class="hint-text hidden" style="margin-top: 8px; color: var(--danger);"></div>
+            </div>
           </div>
         </div>
 

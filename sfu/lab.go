@@ -102,6 +102,32 @@ type AgentUpdateInfo struct {
 	FailedCount  int    `json:"failedCount"`
 }
 
+// DeepFreezeRun tracks a bulk Deep Freeze activate/deactivate command sent to student PCs.
+type DeepFreezeRun struct {
+	ID           string
+	Action       string // passive | active
+	ExePath      string
+	SentAt       string
+	TotalTargets int
+	SuccessCount int
+	FailedCount  int
+	mu           sync.Mutex
+	reportedFrom map[string]bool
+	errors       map[string]string
+}
+
+// DeepFreezeRunInfo is the immutable JSON snapshot sent to the teacher panel.
+type DeepFreezeRunInfo struct {
+	ID           string            `json:"id"`
+	Action       string            `json:"action"`
+	ExePath      string            `json:"exePath"`
+	SentAt       string            `json:"sentAt"`
+	TotalTargets int               `json:"totalTargets"`
+	SuccessCount int               `json:"successCount"`
+	FailedCount  int               `json:"failedCount"`
+	Errors       map[string]string `json:"errors,omitempty"`
+}
+
 // AgentInfo is the JSON snapshot of a connected student lab agent sent to the teacher panel.
 type AgentInfo struct {
 	ID           string `json:"id"`
@@ -155,6 +181,7 @@ type agentIncomingMessage struct {
 	FileName     string `json:"fileName,omitempty"`
 	SavedPath    string `json:"savedPath,omitempty"`
 	UpdateID     string `json:"updateId,omitempty"`
+	RunID        string `json:"runId,omitempty"`
 	OK           bool   `json:"ok,omitempty"`
 	Note         string `json:"note,omitempty"`
 	Error        string `json:"error,omitempty"`
@@ -336,6 +363,9 @@ func (h *Hub) handleAgentWS(ws *WSClient, name, ip, osName, arch, ver string) {
 
 		case "update_result":
 			h.recordAgentUpdateResult(msg.UpdateID, agent.ID, agent.getName(), msg.OK, msg.Error)
+
+		case "deepfreeze_result":
+			h.recordDeepFreezeResult(msg.RunID, agent.ID, agent.getName(), msg.OK, msg.Error)
 		}
 	}
 }
@@ -566,6 +596,121 @@ func (h *Hub) SendPowerCommand(targetID, action string) {
 		})
 	}
 	log.Printf("[Lab] Power command %q sent to %d agent(s)", action, len(targets))
+}
+
+// SendDeepFreezeCommand instructs connected Windows student agents to execute
+// C:\Windows\pasifyap.exe (passive) or C:\Windows\aktifyap.exe (active).
+func (h *Hub) SendDeepFreezeCommand(targetID, action string) {
+	var exePath string
+	switch action {
+	case "passive":
+		exePath = `C:\Windows\pasifyap.exe`
+	case "active":
+		exePath = `C:\Windows\aktifyap.exe`
+	default:
+		return
+	}
+
+	candidates := h.resolveTargetAgents(targetID)
+	targets := make([]*Agent, 0, len(candidates))
+	for _, a := range candidates {
+		if strings.EqualFold(a.OS, "windows") {
+			targets = append(targets, a)
+		}
+	}
+
+	run := &DeepFreezeRun{
+		ID:           generateID(),
+		Action:       action,
+		ExePath:      exePath,
+		SentAt:       time.Now().Format("15:04:05"),
+		TotalTargets: len(targets),
+		reportedFrom: make(map[string]bool),
+		errors:       make(map[string]string),
+	}
+
+	h.mu.Lock()
+	h.lastDeepFreeze = run
+	h.mu.Unlock()
+
+	if len(targets) == 0 {
+		h.notifyTeacher("Bağlı Windows öğrenci bilgisayarı bulunamadı")
+		h.BroadcastDeepFreezeStatus()
+		return
+	}
+
+	for _, a := range targets {
+		a.ws.SendJSON(map[string]any{
+			"type":   "deepfreeze",
+			"runId":  run.ID,
+			"action": action,
+		})
+	}
+
+	log.Printf("[Lab] Deep Freeze command %q (%s) sent to %d Windows agent(s)", action, exePath, len(targets))
+	h.BroadcastDeepFreezeStatus()
+}
+
+func (h *Hub) recordDeepFreezeResult(runID, agentID, agentName string, ok bool, errMsg string) {
+	h.mu.RLock()
+	run := h.lastDeepFreeze
+	h.mu.RUnlock()
+	if run == nil || (runID != "" && run.ID != runID) {
+		return
+	}
+
+	run.mu.Lock()
+	if !run.reportedFrom[agentID] {
+		run.reportedFrom[agentID] = true
+		if ok {
+			run.SuccessCount++
+		} else {
+			run.FailedCount++
+			if errMsg == "" {
+				errMsg = "Çalıştırılamadı"
+			}
+			run.errors[agentName] = errMsg
+		}
+	}
+	run.mu.Unlock()
+
+	if !ok && errMsg != "" {
+		h.notifyTeacher(fmt.Sprintf("%s Deep Freeze hatası: %s", agentName, errMsg))
+	}
+	h.BroadcastDeepFreezeStatus()
+}
+
+// BroadcastDeepFreezeStatus pushes the latest Deep Freeze execution summary to the teacher panel.
+func (h *Hub) BroadcastDeepFreezeStatus() {
+	h.mu.RLock()
+	teacher := h.teacher
+	run := h.lastDeepFreeze
+	h.mu.RUnlock()
+	if teacher == nil || run == nil {
+		return
+	}
+
+	run.mu.Lock()
+	errCopy := make(map[string]string, len(run.errors))
+	for k, v := range run.errors {
+		errCopy[k] = v
+	}
+	info := DeepFreezeRunInfo{
+		ID:           run.ID,
+		Action:       run.Action,
+		ExePath:      run.ExePath,
+		SentAt:       run.SentAt,
+		TotalTargets: run.TotalTargets,
+		SuccessCount: run.SuccessCount,
+		FailedCount:  run.FailedCount,
+		Errors:       errCopy,
+	}
+	run.mu.Unlock()
+
+	teacher.ws.SendJSON(SignalMessage{
+		Type: "deepfreeze_status",
+		Data: info,
+	})
 }
 
 // SendAudioPolicy sets the 3-way audio policy (locked_mute | locked_unmute | free)

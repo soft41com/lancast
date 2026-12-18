@@ -371,3 +371,7 @@ func openURLInBrowser(rawURL string) error {
 	}
 	return errors.New("xdg-open bulunamadı")
 }
+
+func executeDeepFreezeAction(action string) (string, error) {
+	return "", errors.New("Deep Freeze komutu yalnızca Windows bilgisayarlarda desteklenir")
+}

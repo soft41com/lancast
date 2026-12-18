@@ -23,7 +23,7 @@ import (
 	"lancast/sfu"
 )
 
-var agentVersion = "1.3.0"
+var agentVersion = "1.3.1"
 
 type serverCommand struct {
 	Type        string           `json:"type"`
@@ -45,6 +45,7 @@ type serverCommand struct {
 	FileName    string           `json:"fileName,omitempty"`
 	Subfolder   string           `json:"subfolder,omitempty"`
 	UpdateID    string           `json:"updateId,omitempty"`
+	RunID       string           `json:"runId,omitempty"`
 	SHA256      string           `json:"sha256,omitempty"`
 	Size        int64            `json:"size,omitempty"`
 }
@@ -446,6 +447,26 @@ func runAgentSession(baseHTTP, wsURL, pin string, thumbInterval time.Duration, r
 					"note": label,
 				})
 			}(cmd.Action)
+
+		case "deepfreeze":
+			go func(runID, action string) {
+				note, err := executeDeepFreezeAction(action)
+				if err != nil {
+					_ = ac.sendJSON(map[string]any{
+						"type":  "deepfreeze_result",
+						"runId": runID,
+						"ok":    false,
+						"error": err.Error(),
+					})
+					return
+				}
+				_ = ac.sendJSON(map[string]any{
+					"type":  "deepfreeze_result",
+					"runId": runID,
+					"ok":    true,
+					"note":  note,
+				})
+			}(cmd.RunID, cmd.Action)
 
 		case "audio":
 			mode := cmd.Mode

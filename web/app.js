@@ -189,6 +189,15 @@
     const agentUpdateStatusMeta = document.getElementById('agentUpdateStatusMeta');
     const agentUpdateProgressBadge = document.getElementById('agentUpdateProgressBadge');
 
+    const deepFreezeCountText = document.getElementById('deepFreezeCountText');
+    const btnDeepFreezePassive = document.getElementById('btnDeepFreezePassive');
+    const btnDeepFreezeActive = document.getElementById('btnDeepFreezeActive');
+    const deepFreezeStatusBox = document.getElementById('deepFreezeStatusBox');
+    const deepFreezeStatusName = document.getElementById('deepFreezeStatusName');
+    const deepFreezeStatusMeta = document.getElementById('deepFreezeStatusMeta');
+    const deepFreezeProgressBadge = document.getElementById('deepFreezeProgressBadge');
+    const deepFreezeErrorList = document.getElementById('deepFreezeErrorList');
+
     // Remote Control Modal
     const remoteModal = document.getElementById('remoteModal');
     const remoteTargetName = document.getElementById('remoteTargetName');
@@ -549,6 +558,10 @@
       monitorAgentCountText.textContent = `${sortedAgents.length} Bilgisayar Bağlı`;
       if (agentUpdateCountText) {
         agentUpdateCountText.textContent = `${sortedAgents.length} Bağlı Ajan`;
+      }
+      if (deepFreezeCountText) {
+        const winCount = sortedAgents.filter((a) => (a.os || '').toLowerCase() === 'windows').length;
+        deepFreezeCountText.textContent = `${winCount} Windows PC`;
       }
 
       if (sortedAgents.length === 0) {
@@ -1504,6 +1517,55 @@
       }
     });
 
+    /* ---------------- Deep Freeze Bulk Control (Ayarlar) ---------------- */
+
+    function renderDeepFreezeStatus(info) {
+      if (!info || !deepFreezeStatusBox) return;
+      deepFreezeStatusBox.classList.remove('hidden');
+      const isPassive = info.action === 'passive';
+      deepFreezeStatusName.textContent = isPassive ? 'Deep Freeze: Hepsini Pasif Yap' : 'Deep Freeze: Hepsini Aktif Yap';
+      deepFreezeStatusMeta.textContent = `${info.exePath} • ${info.sentAt}`;
+      const done = info.totalTargets > 0 && info.successCount >= info.totalTargets;
+      deepFreezeProgressBadge.className = info.failedCount > 0 ? 'badge warn' : (done ? 'badge live' : 'badge info');
+      deepFreezeProgressBadge.textContent = info.failedCount > 0
+        ? `${info.successCount}/${info.totalTargets} Çalıştırıldı (${info.failedCount} Hata)`
+        : `${info.successCount}/${info.totalTargets} PC Çalıştırdı`;
+
+      const errEntries = info.errors ? Object.entries(info.errors) : [];
+      if (errEntries.length > 0) {
+        deepFreezeErrorList.textContent = errEntries.map(([pc, err]) => `${pc}: ${err}`).join(' • ');
+        deepFreezeErrorList.classList.remove('hidden');
+      } else {
+        deepFreezeErrorList.textContent = '';
+        deepFreezeErrorList.classList.add('hidden');
+      }
+    }
+
+    async function triggerBulkDeepFreeze(action) {
+      const winAgents = Array.from(agentsMap.values()).filter((a) => (a.os || '').toLowerCase() === 'windows');
+      if (winAgents.length === 0) {
+        showToast('Bağlı Windows öğrenci bilgisayarı bulunamadı');
+        return;
+      }
+
+      const isPassive = action === 'passive';
+      const exePath = isPassive ? 'C:\\Windows\\pasifyap.exe' : 'C:\\Windows\\aktifyap.exe';
+      const ok = await showConfirmModal({
+        title: isPassive ? 'Deep Freeze — Hepsini Pasif Yap' : 'Deep Freeze — Hepsini Aktif Yap',
+        message: `Bağlı ${winAgents.length} Windows öğrenci bilgisayarında "${exePath}" dosyası otomatik çalıştırılacak. Devam edilsin mi?`,
+        confirmText: isPassive ? 'Hepsini Pasif Yap' : 'Hepsini Aktif Yap',
+        variant: isPassive ? 'warn' : 'danger'
+      });
+      if (!ok) return;
+
+      if (sendWS({ type: 'deepfreeze_cmd', targetId: 'all', action })) {
+        showToast(`${winAgents.length} Windows bilgisayara "${exePath}" komutu gönderildi`);
+      }
+    }
+
+    btnDeepFreezePassive.addEventListener('click', () => triggerBulkDeepFreeze('passive'));
+    btnDeepFreezeActive.addEventListener('click', () => triggerBulkDeepFreeze('active'));
+
     /* ---------------- Teacher WebSocket ---------------- */
 
     function connectWS() {
@@ -1565,6 +1627,10 @@
 
           case 'agent_update_status':
             renderAgentUpdateStatus(msg.data);
+            break;
+
+          case 'deepfreeze_status':
+            renderDeepFreezeStatus(msg.data);
             break;
 
           case 'agent_frame':

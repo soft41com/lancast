@@ -62,6 +62,7 @@
   - **Açılışta PIN / Şifre Sor:** İsteğe bağlıdır (kalıcı olarak `config.json` dosyasına kaydedilir). Kapalıyken öğretmen bilgisayarından (`localhost`) şifresiz giriş yapılır; yerel ağdaki diğer bilgisayarlardan `/teacher` erişimi her zaman PIN ile korunur.
   - **PIN / Şifre Değiştirme** ve **🌙 Koyu Tema / ☀ Açık Tema** seçimi.
   - **Öğrenci Ajanlarını Uzaktan Güncelle (OTA):** Yeni derlenen `lancast-agent-bg.exe` (Windows) veya `lancast-agent` (Linux) dosyasını doğrudan Ayarlar sekmesinden yükleyerek bağlı tüm (veya seçili) öğrenci ajanlarını SHA-256 ve PE/ELF doğrulamasıyla tek tıkla otomatik güncelleyip yeniden başlatabilirsiniz.
+  - **Deep Freeze Toplu Kontrolü:** **Hepsini Pasif Yap** ve **Hepsini Aktif Yap** butonlarıyla bağlı tüm Windows öğrenci bilgisayarlarında `C:\Windows\pasifyap.exe` veya `C:\Windows\aktifyap.exe` dosyalarını onaylı şekilde topluca çalıştırabilir ve sonuçlarını canlı takip edebilirsiniz.
 - **Tek Tıkla Kalıcı Kurulum & Otomatik Başlatma:** Hem `lancast.exe` hem `lancast-agent-bg.exe` ilk çalıştırmada kendini kalıcı klasöre kurar, işletim sistemi başlangıcına eklenir ve bilgisayar her açıldığında otomatik çalışır.
 - **Otomatik Ağ Keşfi (UDP Discovery):** Öğretmen bilgisayarının IP adresi değişse bile öğrenci ajanları tüm yerel alt ağ yayın adresleri üzerinden öğretmen sunucusunu otomatik bulur ve yeniden bağlanır.
 
