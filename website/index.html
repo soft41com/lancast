@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LANcast — Ücretsiz ve Açık Kaynak Bilişim Sınıfı Kontrol &amp; Ekran Paylaşım Sistemi</title>
+  <meta name="description" content="Windows ve Pardus/Linux bilişim sınıfları için %100 ücretsiz, açık kaynak, çevrimdışı WebRTC 1-to-N ekran paylaşımı, canlı izleme duvarı, uzaktan kontrol, ses/kamera kilidi ve Deep Freeze yönetimi." />
+  <link rel="icon" type="image/x-icon" href="assets/lancast.ico" />
+  <link rel="icon" type="image/png" href="assets/lancast.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top scroll hairline -->
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- Architectural Drafting Grid Background -->
+  <div class="paper-grid" aria-hidden="true"></div>
+
+  <!-- ==================== NAVIGATION ==================== -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a href="#top" class="brand" aria-label="LANcast Ana Sayfa">
+        <img src="assets/lancast.png" alt="LANcast" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-name">LANcast</span>
+          <span class="brand-meta">LAB CONTROL • v1.3.1</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Ana Menü">
+        <a href="#demo">Canlı Simülatör</a>
+        <a href="#mimari">SFU Motoru</a>
+        <a href="#ozellikler">Özellikler</a>
+        <a href="#ucretsiz">Ücretsiz Manifesto</a>
+        <a href="#kurulum">Kurulum</a>
+      </nav>
+
+      <div class="header-actions">
+        <span class="free-pill">
+          <span class="pulse-dot"></span>
+          0 ₺ • AÇIK KAYNAK
+        </span>
+        <a href="https://github.com/soft41com/lancast" target="_blank" rel="noopener noreferrer" class="btn-github-nav magnetic">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Menüyü Aç">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer -->
+  <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+    <a href="#demo">Canlı Simülatör</a>
+    <a href="#mimari">SFU Motoru</a>
+    <a href="#ozellikler">Özellikler</a>
+    <a href="#ucretsiz">Ücretsiz Manifesto</a>
+    <a href="#kurulum">Kurulum</a>
+    <a href="https://github.com/soft41com/lancast" target="_blank" rel="noopener noreferrer" class="drawer-gh">
+      GitHub — soft41com/lancast ↗
+    </a>
+  </div>
+
+  <!-- ==================== HERO SECTION ==================== -->
+  <main id="top">
+    <section class="hero">
+      <div class="hero-frame">
+        <!-- Left Editorial Column -->
+        <div class="hero-copy">
+          <div class="eyebrow-row reveal">
+            <span class="eyebrow-tag">BİLİŞİM LABORATUVARI YÖNETİMİ</span>
+            <span class="eyebrow-sep">/</span>
+            <span class="eyebrow-mono">WINDOWS + PARDUS LINUX</span>
+          </div>
+
+          <h1 class="hero-title reveal">
+            Tüm sınıf <span class="highlight-ink">tek ekranda.</span><br />
+            <span class="hero-accent">Sıfır lisans.</span> Sıfır takılma.
+          </h1>
+
+          <p class="hero-lead reveal">
+            <strong>LANcast</strong>; 15–30+ bilgisayarlı bilişim sınıflarında öğretmenin ekranını
+            <strong>takılmadan (100–200 ms)</strong> yayınlayan, öğrencileri canlı izleyen, uzaktan bağlanan,
+            ses ve kamerayı kilitleyen, masaüstüne dosya gönderen ve Deep Freeze yöneten
+            <strong>tamamen ücretsiz &amp; açık kaynak</strong> sınıf kontrol yazılımıdır.
+          </p>
+
+          <div class="hero-cta-row reveal">
+            <a href="https://github.com/soft41com/lancast" target="_blank" rel="noopener noreferrer" class="btn-primary magnetic">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+              </svg>
+              <span>GitHub'dan Ücretsiz İndir</span>
+              <span class="btn-arrow">↗</span>
+            </a>
+
+            <a href="#kurulum" class="btn-outline magnetic">
+              <span>2 Dakikada Kur</span>
+              <span class="mono-tiny">↓</span>
+            </a>
+          </div>
+
+          <!-- Mechanical Spec Strip -->
+          <div class="hero-specs reveal">
+            <div class="spec-cell">
+              <span class="spec-val" data-count-text="0 ₺">0 ₺</span>
+              <span class="spec-lbl">Lisans &amp; Abonelik</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-val">~120<small>ms</small></span>
+              <span class="spec-lbl">WebRTC SFU Gecikme</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-val">0 KB</span>
+              <span class="spec-lbl">İnternet Gereksinimi</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-val">2 <small>Dosya</small></span>
+              <span class="spec-lbl">Bağımlılıksız Go İkilisi</span>
+            </div>
+          </div>
+
+          <!-- Rotating Free Stamp -->
+          <div class="stamp-wrap" aria-hidden="true">
+            <svg class="stamp-svg" viewBox="0 0 140 140">
+              <defs>
+                <path id="stampCircle" d="M 70, 70 m -50, 0 a 50,50 0 1,1 100,0 a 50,50 0 1,1 -100,0" />
+              </defs>
+              <text class="stamp-text">
+                <textPath href="#stampCircle" startOffset="0%">
+                  %100 ÜCRETSİZ • AÇIK KAYNAK • OKULLAR İÇİN • LANCAST •
+                </textPath>
+              </text>
+            </svg>
+            <div class="stamp-center">0₺</div>
+          </div>
+        </div>
+
+        <!-- Right Interactive Lab Console Simulator -->
+        <div class="hero-console-wrap reveal" id="demo">
+          <div class="console-shell" id="labConsole">
+            <!-- Hardware Top Bar -->
+            <div class="console-topbar">
+              <div class="console-title-group">
+                <span class="hw-led" id="consoleLed"></span>
+                <span class="console-brand">LANCAST // CANLI SINIF KONSOLU</span>
+              </div>
+              <div class="console-telemetry">
+                <span class="tel-chip" id="telMode">HAZIR</span>
+                <span class="tel-chip mono">192.168.1.200:8090</span>
+              </div>
+            </div>
+
+            <!-- Real Interactive Control Bar -->
+            <div class="console-controls" role="toolbar" aria-label="Etkileşimli Sınıf Kontrol Demoları">
+              <button type="button" class="ctrl-btn is-active" data-sim="idle">
+                <span class="ctrl-ico">▦</span>
+                <span>İzleme Duvarı</span>
+              </button>
+              <button type="button" class="ctrl-btn" data-sim="broadcast">
+                <span class="ctrl-ico">▶</span>
+                <span>Ekran Paylaş</span>
+              </button>
+              <button type="button" class="ctrl-btn" data-sim="lock">
+                <span class="ctrl-ico">🔒</span>
+                <span>Ekranı Kilitle</span>
+              </button>
+              <button type="button" class="ctrl-btn" data-sim="mute">
+                <span class="ctrl-ico">🔇</span>
+                <span>Sesi Kıs (0%)</span>
+              </button>
+              <button type="button" class="ctrl-btn" data-sim="message">
+                <span class="ctrl-ico">✉</span>
+                <span>Mesaj Gönder</span>
+              </button>
+              <button type="button" class="ctrl-btn" data-sim="deepfreeze">
+                <span class="ctrl-ico">❄</span>
+                <span>Deep Freeze</span>
+              </button>
+            </div>
+
+            <!-- 6 Simulated Student Monitors -->
+            <div class="lab-wall" id="labWall" data-state="idle">
+              <!-- Populated & animated cleanly by JS + crisp DOM structure -->
+            </div>
+
+            <!-- Console Footer Caption -->
+            <div class="console-footer">
+              <div class="console-status-line" id="consoleStatusText">
+                Yukarıdaki butonlara tıklayın — öğrenci bilgisayarlarının anında nasıl tepki verdiğini canlı deneyin.
+              </div>
+              <span class="console-hint">ETKİLEŞİMLİ ÖNİZLEME</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== KINETIC TICKER ==================== -->
+    <section class="ticker-band" aria-label="Öne Çıkan Özellikler Şeridi">
+      <div class="ticker-track">
+        <div class="ticker-group">
+          <span>%100 ÜCRETSİZ VE AÇIK KAYNAK</span><i class="tk-dot">◆</i>
+          <span>ZERO-REENCODE WEBRTC 1-TO-N SFU</span><i class="tk-dot">◆</i>
+          <span>SINIRSIZ ÖĞRENCİ BİLGİSAYARI</span><i class="tk-dot">◆</i>
+          <span>İNTERNETSİZ TAMAMEN YEREL AĞ (LAN)</span><i class="tk-dot">◆</i>
+          <span>WINDOWS &amp; PARDUS LINUX</span><i class="tk-dot">◆</i>
+          <span>KLAVYE SES TUŞU ENGELİ</span><i class="tk-dot">◆</i>
+          <span>UZAKTAN AJAN GÜNCELLEME (OTA)</span><i class="tk-dot">◆</i>
+          <span>DEEP FREEZE TOPLU KONTROL</span><i class="tk-dot">◆</i>
+        </div>
+        <div class="ticker-group" aria-hidden="true">
+          <span>%100 ÜCRETSİZ VE AÇIK KAYNAK</span><i class="tk-dot">◆</i>
+          <span>ZERO-REENCODE WEBRTC 1-TO-N SFU</span><i class="tk-dot">◆</i>
+          <span>SINIRSIZ ÖĞRENCİ BİLGİSAYARI</span><i class="tk-dot">◆</i>
+          <span>İNTERNETSİZ TAMAMEN YEREL AĞ (LAN)</span><i class="tk-dot">◆</i>
+          <span>WINDOWS &amp; PARDUS LINUX</span><i class="tk-dot">◆</i>
+          <span>KLAVYE SES TUŞU ENGELİ</span><i class="tk-dot">◆</i>
+          <span>UZAKTAN AJAN GÜNCELLEME (OTA)</span><i class="tk-dot">◆</i>
+          <span>DEEP FREEZE TOPLU KONTROL</span><i class="tk-dot">◆</i>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DARK HARDWARE SECTION: SFU ENGINE VISUALIZER ==================== -->
+    <section class="sfu-section" id="mimari">
+      <div class="section-container">
+        <div class="sfu-header reveal">
+          <div>
+            <span class="section-kicker dark">00 // MİMARİ FARKI</span>
+            <h2 class="section-title dark">
+              30 bilgisayara yayın yaparken<br />
+              neden <span class="text-signal">hiç takılmıyor?</span>
+            </h2>
+          </div>
+          <p class="sfu-lead">
+            Klasik sınıf kontrol yazılımları ekran görüntüsünü her öğrenci için ayrı ayrı sıkıştırır ve
+            öğretmen bilgisayarını kilitler. <strong>LANcast</strong>, <code>pion/webrtc/v4</code> tabanlı
+            <strong>Zero-Reencode SFU</strong> motoruyla görüntüyü yalnızca <strong>1 kez</strong> kodlar;
+            ham RTP paketlerini bellekte anında tüm sınıfa çoğaltır.
+          </p>
+        </div>
+
+        <div class="sfu-stage reveal">
+          <div class="sfu-toolbar">
+            <div class="sfu-mode-tabs">
+              <button type="button" class="sfu-tab is-active" data-sfu-mode="lancast">
+                LANcast 1-to-N SFU (Zero-Reencode)
+              </button>
+              <button type="button" class="sfu-tab" data-sfu-mode="classic">
+                Klasik 1-to-1 / Ağır Sıkıştırma
+              </button>
+            </div>
+            <div class="sfu-slider-wrap">
+              <label for="pcCountRange">Öğrenci PC: <strong id="pcCountVal">20</strong></label>
+              <input id="pcCountRange" type="range" min="8" max="32" step="4" value="20" />
+            </div>
+          </div>
+
+          <div class="sfu-canvas-box">
+            <canvas id="sfuCanvas" width="1100" height="390" aria-label="LANcast WebRTC SFU paket dağıtım animasyonu"></canvas>
+          </div>
+
+          <div class="sfu-metrics">
+            <div class="sfu-metric">
+              <span class="m-label">ÖĞRETMEN CPU YÜKÜ</span>
+              <strong class="m-value" id="metricCpu">~4.2%</strong>
+            </div>
+            <div class="sfu-metric">
+              <span class="m-label">ORTALAMA GECİKME</span>
+              <strong class="m-value" id="metricLatency">120 ms</strong>
+            </div>
+            <div class="sfu-metric">
+              <span class="m-label">YENİDEN KODLAMA (RE-ENCODE)</span>
+              <strong class="m-value" id="metricReencode">0× (SIFIR)</strong>
+            </div>
+            <div class="sfu-metric">
+              <span class="m-label">DIŞ İNTERNET TRAFİĞİ</span>
+              <strong class="m-value">0 KB/s (LAN)</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SWISS EDITORIAL FEATURE PLATES ==================== -->
+    <section class="features-section" id="ozellikler">
+      <div class="section-container">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-kicker">01—08 // TAM DONANIMLI SINIF KONTROLÜ</span>
+            <h2 class="section-title">
+              Bir öğretmenin sınıfta ihtiyaç duyduğu<br />
+              <span class="highlight-ink">her kontrol noktası</span> tek panelde.
+            </h2>
+          </div>
+          <p class="section-sub">
+            Gerçek bilişim laboratuvarlarında test edilerek, sahadaki öğretmen geri bildirimleriyle geliştirildi.
+            Gereksiz süs yok — her düğme bir sınıf problemini doğrudan çözer.
+          </p>
+        </div>
+
+        <div class="plates-grid">
+          <!-- Plate 01 (Wide) -->
+          <article class="plate plate-wide reveal">
+            <div class="plate-top">
+              <span class="plate-num">01</span>
+              <span class="plate-tag">WEBRTC SFU • KİOSK</span>
+            </div>
+            <div class="plate-split">
+              <div>
+                <h3>Tam Ekran Yayın &amp; Otomatik Klavye/Fare Kilidi</h3>
+                <p>
+                  Ekran paylaşımını başlattığınız anda bağlı tüm öğrenci bilgisayarlarında açık olan pencere ve
+                  görev çubuğunun en üstünde tam ekran yayın açılır, öğrenci klavye ve faresi otomatik kilitlenir.
+                  Yayın sürerken yeniden başlayan bilgisayarlar açılır açılmaz yayına otomatik katılır;
+                  yayın bitince herkes kaldığı masaüstüne döner.
+                </p>
+                <ul class="plate-bullets">
+                  <li>720p / 1080p / Orijinal çözünürlük, 15–30 FPS, canlı 2–8 Mbps bitrate</li>
+                  <li>Otomatik PLI keyframe ile anında keskin metin ve kod görüntüsü</li>
+                  <li>Tek tıkla “Ekranı Karart / Beni Dinleyin” duyuru modu</li>
+                </ul>
+              </div>
+              <div class="mini-visual vis-broadcast" aria-hidden="true">
+                <div class="vb-screen">
+                  <div class="vb-live"><span></span> CANLI • 30 FPS</div>
+                  <div class="vb-code">
+                    <i></i><i></i><i></i><i></i>
+                  </div>
+                  <div class="vb-cursor"></div>
+                  <div class="vb-lock-pill">🔒 Öğrenci Girişi Kilitli</div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Plate 02 -->
+          <article class="plate reveal">
+            <div class="plate-top">
+              <span class="plate-num">02</span>
+              <span class="plate-tag">İZLEME &amp; UZAKTAN BAĞLAN</span>
+            </div>
+            <h3>Alfabetik İzleme Duvarı &amp; Net Uzaktan Kontrol</h3>
+            <p>
+              Tüm sınıfı varsayılan 5 sütunlu doğal alfabetik sırayla (`PC-1`..`PC-30`) canlı takip edin.
+              Bir ekrana tıklayın: Per-Monitor DPI farkındalığıyla cam gibi net tam çözünürlükte bağlanın.
+              Kontrol sırasındayken öğrenci girişi kilitlenir ve ekranda <strong>turuncu öğretmen imleci</strong> görünür.
+            </p>
+            <div class="mini-chip-row">
+              <span>5 Sütun Izgara</span>
+              <span>0 CPU (Sekme Kapalıyken)</span>
+              <span>Tam Ekran Kontrol</span>
+            </div>
+          </article>
+
+          <!-- Plate 03 -->
+          <article class="plate reveal">
+            <div class="plate-top">
+              <span class="plate-num">03</span>
+              <span class="plate-tag">CORE AUDIO COM + HOOK</span>
+            </div>
+            <h3>Kırılmaz 3 Modlu Ses &amp; Genel Kamera Engeli</h3>
+            <p>
+              <strong>Sesi Kıs (Kilitli)</strong> modunda sistem sesi <code>%0</code> seviyesine kilitlenir ve
+              düşük seviyeli klavye kancası (<code>WH_KEYBOARD_LL</code>) ile öğrencinin klavyedeki ses açma
+              tuşlarına basarak sesi yükseltmesi engellenir. Kamera varsayılan olarak tüm sınıfta kapalıdır.
+            </p>
+            <div class="vol-shield-demo" aria-hidden="true">
+              <span class="vs-key">VOL +</span>
+              <span class="vs-arrow">→</span>
+              <span class="vs-block">ENGELLENDİ • 0%</span>
+            </div>
+          </article>
+
+          <!-- Plate 04 -->
+          <article class="plate reveal">
+            <div class="plate-top">
+              <span class="plate-num">04</span>
+              <span class="plate-tag">KİLİT EKRANI</span>
+            </div>
+            <h3>Siyah Kilit Ekranı &amp; Gezinen Kilit İkonu</h3>
+            <p>
+              Tek bir bilgisayarı veya tüm sınıfı anında kilitleyin. Öğrenci ekranı tamamen kararır, klavye/fare
+              devre dışı kalır ve ekranda akıcı biçimde gezinen kilit ikonuyla <em>“EKRAN KİLİTLENDİ”</em>
+              bilgisi gösterilir.
+            </p>
+            <div class="lock-preview-box" aria-hidden="true">
+              <div class="bouncing-lock">
+                <span>🔒</span>
+                <small>KİLİTLENDİ</small>
+              </div>
+            </div>
+          </article>
+
+          <!-- Plate 05 -->
+          <article class="plate reveal">
+            <div class="plate-top">
+              <span class="plate-num">05</span>
+              <span class="plate-tag">DOSYA &amp; MESAJ</span>
+            </div>
+            <h3>Masaüstüne Dosya &amp; Modern Mesaj Penceresi</h3>
+            <p>
+              150 MB'a kadar PDF, Python, Scratch veya ZIP dosyalarını sürükle-bırak ile doğrudan öğrenci
+              masaüstüne gönderin ve <code>X/Y Kaydedildi</code> durumunu izleyin. Modern WPF/Tkinter mesaj
+              penceresiyle tıklanabilir veya otomatik açılan bağlantılar paylaşın.
+            </p>
+            <div class="mini-chip-row">
+              <span>Gerçek Masaüstü Yolu</span>
+              <span>Tekrar Gönder</span>
+              <span>Otomatik Link Aç</span>
+            </div>
+          </article>
+
+          <!-- Plate 06 -->
+          <article class="plate reveal">
+            <div class="plate-top">
+              <span class="plate-num">06</span>
+              <span class="plate-tag">OTA GÜNCELLEME</span>
+            </div>
+            <h3>Tek Tıkla Kurulum &amp; Uzaktan Ajan Güncelleme</h3>
+            <p>
+              Öğretmen ve öğrenci ikilileri ilk çalıştırmada kendini otomatik kurar, bilgisayar her açıldığında
+              sessizce başlar ve UDP LAN keşfiyle IP değişse bile bağlanır. Yeni sürüm çıktığında
+              <strong>Ayarlar → OTA</strong> alanından tüm öğrenci ajanlarını SHA-256 doğrulamasıyla tek tıkla güncelleyin.
+            </p>
+            <div class="ota-bar-demo" aria-hidden="true">
+              <div class="ota-bar-label">
+                <span>SHA-256 DOĞRULANDI</span>
+                <span>24/24 PC</span>
+              </div>
+              <div class="ota-track"><div class="ota-fill"></div></div>
+            </div>
+          </article>
+
+          <!-- Plate 07 -->
+          <article class="plate reveal">
+            <div class="plate-top">
+              <span class="plate-num">07</span>
+              <span class="plate-tag">DEEP FREEZE &amp; GÜÇ</span>
+            </div>
+            <h3>Deep Freeze Toplu Kontrolü &amp; Güç Yönetimi</h3>
+            <p>
+              Ayarlar sekmesindeki <strong>Hepsini Pasif Yap</strong> ve <strong>Hepsini Aktif Yap</strong>
+              butonlarıyla tüm Windows öğrenci bilgisayarlarında <code>C:\Windows\pasifyap.exe</code> ve
+              <code>aktifyap.exe</code> dosyalarını onaylı şekilde topluca çalıştırın. Ayrıca tekil/toplu
+              Kapatma ve Yeniden Başlatma komutları elinizin altında.
+            </p>
+            <div class="mini-chip-row">
+              <span>pasifyap.exe</span>
+              <span>aktifyap.exe</span>
+              <span>Onaylı Modal</span>
+            </div>
+          </article>
+
+          <!-- Plate 08 (Wide) -->
+          <article class="plate plate-wide plate-accent reveal">
+            <div class="plate-top">
+              <span class="plate-num">08</span>
+              <span class="plate-tag">PLATFORM &amp; GÜVENLİK</span>
+            </div>
+            <div class="plate-split">
+              <div>
+                <h3>Windows + Pardus/Linux • Koyu &amp; Açık Tema • %100 Çevrimdışı</h3>
+                <p>
+                  Tek bir Go kod tabanından <code>CGO_ENABLED=0</code> ile hem Windows hem Linux (Pardus / Ubuntu)
+                  için derlenir. Harici veritabanı, Node.js, Python veya internet bağlantısı istemez.
+                  Ayarlar sekmesinden isteğe bağlı açılış PIN koruması ve Koyu/Açık tema seçimi sunulur.
+                </p>
+              </div>
+              <div class="platform-badges">
+                <div class="p-badge">
+                  <strong>WIN 10/11</strong>
+                  <span>lancast.exe &amp; agent-bg.exe</span>
+                </div>
+                <div class="p-badge">
+                  <strong>PARDUS / LINUX</strong>
+                  <span>lancast &amp; lancast-agent</span>
+                </div>
+                <div class="p-badge">
+                  <strong>ZERO DEPS</strong>
+                  <span>İnternetsiz Okul Ağı</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== FREE & OPEN SOURCE MANIFESTO ==================== -->
+    <section class="manifesto-section" id="ucretsiz">
+      <div class="section-container">
+        <div class="manifesto-card reveal">
+          <div class="manifesto-left">
+            <span class="manifesto-kicker">AÇIK KAYNAK TAAHHÜDÜ</span>
+            <h2 class="manifesto-title">
+              Bilişim sınıfları için<br />
+              <span>sonsuza dek ücretsiz.</span>
+            </h2>
+            <p class="manifesto-text">
+              Okulların ve öğretmenlerin bütçesini yoran koltuk başı lisans ücretlerine, süresi dolan deneme
+              sürümlerine ve kapalı kutu yazılımlara son. <strong>LANcast</strong> tamamen açık kaynaklıdır —
+              kaynak kodunu inceleyebilir, kendi okulunuz için özelleştirebilir ve dilediğiniz kadar
+              bilgisayarda sıfır maliyetle kullanabilirsiniz.
+            </p>
+
+            <div class="manifesto-cta">
+              <a href="https://github.com/soft41com/lancast" target="_blank" rel="noopener noreferrer" class="btn-primary magnetic">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+                </svg>
+                <span>github.com/soft41com/lancast</span>
+                <span class="btn-arrow">↗</span>
+              </a>
+              <span class="gh-note">Yıldız (★) vererek projeye destek olabilirsiniz.</span>
+            </div>
+          </div>
+
+          <div class="manifesto-receipt">
+            <div class="receipt-head">
+              <span>LANCAST LİSANS ÖZETİ</span>
+              <span>#OPEN-SOURCE</span>
+            </div>
+            <div class="receipt-price">
+              <span class="price-big">0 ₺</span>
+              <span class="price-sub">/ ÖMÜR BOYU • SINIRSIZ LAB</span>
+            </div>
+            <ul class="receipt-list">
+              <li><span>Öğretmen Sunucusu</span><strong>ÜCRETSİZ</strong></li>
+              <li><span>Öğrenci Ajanı (Sınırsız PC)</span><strong>ÜCRETSİZ</strong></li>
+              <li><span>WebRTC SFU Yayın Motoru</span><strong>ÜCRETSİZ</strong></li>
+              <li><span>OTA Uzaktan Güncelleme</span><strong>ÜCRETSİZ</strong></li>
+              <li><span>Deep Freeze &amp; Ses/Kamera Kilidi</span><strong>ÜCRETSİZ</strong></li>
+              <li><span>Reklam / Telemetri / Bulut Zorunluluğu</span><strong>YOK</strong></li>
+            </ul>
+            <div class="receipt-foot">
+              <span>KAYNAK KODU AÇIK</span>
+              <a href="https://github.com/soft41com/lancast" target="_blank" rel="noopener noreferrer">SOFT41COM / LANCAST ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== INTERACTIVE SETUP SECTION ==================== -->
+    <section class="setup-section" id="kurulum">
+      <div class="section-container">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-kicker">HIZLI BAŞLANGIÇ</span>
+            <h2 class="section-title">
+              Bir kez çalıştırın.<br />
+              Her açılışta <span class="highlight-ink">otomatik bağlansın.</span>
+            </h2>
+          </div>
+          <p class="section-sub">
+            Karmaşık kurulum sihirbazı veya sunucu yapılandırması yok. İki tekil çalıştırılabilir dosya
+            ile tüm laboratuvarı dakikalar içinde ayağa kaldırın.
+          </p>
+        </div>
+
+        <div class="setup-shell reveal">
+          <div class="setup-tabs" role="tablist">
+            <button type="button" class="setup-tab is-active" data-setup="windows" role="tab">Windows Laboratuvarı</button>
+            <button type="button" class="setup-tab" data-setup="linux" role="tab">Pardus / Linux</button>
+            <button type="button" class="setup-tab" data-setup="build" role="tab">Kaynaktan Derleme (Go)</button>
+          </div>
+
+          <!-- Windows Pane -->
+          <div class="setup-pane is-active" data-pane="windows">
+            <div class="steps-row">
+              <div class="step-box">
+                <span class="step-n">ADIM 01</span>
+                <h4>Öğretmen Bilgisayarı</h4>
+                <p><code>lancast.exe</code> dosyasına bir kez çift tıklayın. Kendini otomatik kurar, Windows başlangıcına ekler ve masaüstüne <strong>LANcast Öğretmen Paneli</strong> kısayolu bırakır.</p>
+                <div class="code-line">
+                  <code>http://localhost:8090/teacher</code>
+                  <button type="button" class="copy-btn" data-copy="http://localhost:8090/teacher">Kopyala</button>
+                </div>
+              </div>
+              <div class="step-box">
+                <span class="step-n">ADIM 02</span>
+                <h4>Öğrenci Bilgisayarları</h4>
+                <p><code>lancast-agent-bg.exe</code> dosyasını öğrenci bilgisayarlarında bir kez çalıştırın. Sessizce arka plana kurulur, UDP ile öğretmen sunucusunu otomatik bulur.</p>
+                <div class="code-line">
+                  <code>lancast-agent-bg.exe</code>
+                  <button type="button" class="copy-btn" data-copy="lancast-agent-bg.exe">Kopyala</button>
+                </div>
+              </div>
+              <div class="step-box">
+                <span class="step-n">ADIM 03</span>
+                <h4>Gelecek Güncellemeler (OTA)</h4>
+                <p>Yeni sürüm çıktığında bilgisayarları tek tek dolaşmayın. <strong>Ayarlar → Uzaktan Güncelle</strong> bölümünden yeni ajanı tüm sınıfa tek tıkla dağıtın.</p>
+                <div class="code-line">
+                  <code>Ayarlar → Öğrenci Ajanlarını Güncelle</code>
+                  <button type="button" class="copy-btn" data-copy="https://github.com/soft41com/lancast">GitHub</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Linux Pane -->
+          <div class="setup-pane" data-pane="linux">
+            <div class="steps-row">
+              <div class="step-box">
+                <span class="step-n">ADIM 01</span>
+                <h4>Öğretmen Sunucusu (Pardus / Ubuntu)</h4>
+                <p>İkiliye çalıştırma izni verip başlatın; XDG otomatik başlatma kaydı oluşturulur.</p>
+                <div class="code-line">
+                  <code>chmod +x lancast &amp;&amp; ./lancast</code>
+                  <button type="button" class="copy-btn" data-copy="chmod +x lancast && ./lancast">Kopyala</button>
+                </div>
+              </div>
+              <div class="step-box">
+                <span class="step-n">ADIM 02</span>
+                <h4>Öğrenci Ajanı (Pardus / Ubuntu)</h4>
+                <p>Uzaktan kontrol ve ses/ekran için <code>xdotool</code> kurulu olması yeterlidir; ajan kendini otomatik kaydeder.</p>
+                <div class="code-line">
+                  <code>chmod +x lancast-agent &amp;&amp; ./lancast-agent</code>
+                  <button type="button" class="copy-btn" data-copy="chmod +x lancast-agent && ./lancast-agent">Kopyala</button>
+                </div>
+              </div>
+              <div class="step-box">
+                <span class="step-n">ADIM 03</span>
+                <h4>Kaldırma (İhtiyaç Halinde)</h4>
+                <p>Tek parametre ile başlangıç kaydı ve kurulu dosyalar temizce kaldırılır.</p>
+                <div class="code-line">
+                  <code>./lancast-agent -uninstall</code>
+                  <button type="button" class="copy-btn" data-copy="./lancast-agent -uninstall">Kopyala</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Build Pane -->
+          <div class="setup-pane" data-pane="build">
+            <div class="steps-row">
+              <div class="step-box">
+                <span class="step-n">ADIM 01</span>
+                <h4>GitHub Deposunu Klonlayın</h4>
+                <p>Go 1.22+ kurulu herhangi bir bilgisayarda C derleyicisi olmadan (<code>CGO_ENABLED=0</code>) tüm platformları derleyebilirsiniz.</p>
+                <div class="code-line">
+                  <code>git clone https://github.com/soft41com/lancast.git</code>
+                  <button type="button" class="copy-btn" data-copy="git clone https://github.com/soft41com/lancast.git">Kopyala</button>
+                </div>
+              </div>
+              <div class="step-box">
+                <span class="step-n">ADIM 02</span>
+                <h4>Windows &amp; Linux İkililerini Derleyin</h4>
+                <p>Tek komutla 5 çalıştırılabilir dosya <code>dist/</code> klasörüne üretilir.</p>
+                <div class="code-line">
+                  <code>cd lancast &amp;&amp; .\build.ps1</code>
+                  <button type="button" class="copy-btn" data-copy="cd lancast && .\build.ps1">Kopyala</button>
+                </div>
+              </div>
+              <div class="step-box">
+                <span class="step-n">ADIM 03</span>
+                <h4>Katkıda Bulunun</h4>
+                <p>Hata bildirimi, özellik önerisi veya Pull Request için GitHub deposu herkese açıktır.</p>
+                <div class="code-line">
+                  <code>github.com/soft41com/lancast</code>
+                  <button type="button" class="copy-btn" data-copy="https://github.com/soft41com/lancast">Kopyala</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <img src="assets/lancast.png" alt="LANcast" class="brand-logo" />
+        <div>
+          <strong>LANcast</strong>
+          <p>Ücretsiz &amp; Açık Kaynak Bilişim Sınıfı Kontrol ve WebRTC SFU Ekran Paylaşım Sistemi</p>
+        </div>
+      </div>
+
+      <div class="footer-links">
+        <a href="https://github.com/soft41com/lancast" target="_blank" rel="noopener noreferrer" class="footer-gh-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+          </svg>
+          <span>github.com/soft41com/lancast</span>
+        </a>
+        <a href="https://github.com/soft41com/lancast/issues" target="_blank" rel="noopener noreferrer">Sorun Bildir</a>
+        <a href="#top">Yukarı ↑</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>Go + Pion WebRTC v4 • %100 Çevrimdışı LAN • Windows &amp; Pardus Linux</span>
+      <span>soft41com — Eğitim için ücretsiz geliştirildi</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="copyToast" role="status" aria-live="polite"></div>
+  <script src="script.js"></script>
+</body>
+</html>
