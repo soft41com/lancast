@@ -23,7 +23,7 @@ import (
 	"lancast/sfu"
 )
 
-var agentVersion = "1.3.1"
+var agentVersion = "1.3.2"
 
 type serverCommand struct {
 	Type        string           `json:"type"`
@@ -285,32 +285,31 @@ func runAgentSession(baseHTTP, wsURL, pin string, thumbInterval time.Duration, r
 		})
 	}
 
-	// Audio policy enforcement watchdog: blocks hardware volume keys AND enforces
-	// Mute + 0% volume every 150ms (Windows COM) / 500ms (Linux) so students cannot bypass lock.
-	go func() {
-		interval := 150 * time.Millisecond
-		if runtime.GOOS != "windows" {
-			interval = 500 * time.Millisecond
-		}
-		ticker := time.NewTicker(interval)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-stopCh:
-				return
-			case <-ticker.C:
-				mode, _ := audioMode.Load().(string)
-				switch mode {
-				case sfu.AudioModeLockedMute:
-					_ = enforceLockedAudioMute()
-				case sfu.AudioModeLockedUnmute:
-					if muted, err := getSystemAudioMute(); err == nil && muted {
-						_ = restoreAudioUnmuted()
+	// Audio policy enforcement watchdog:
+	// On Windows, runPersistentAudioGuard handles 0ms COM IAudioEndpointVolumeCallback + taskbar speaker click lock;
+	// on Linux, poll every 500ms via wpctl/pactl/amixer.
+	if runtime.GOOS != "windows" {
+		go func() {
+			ticker := time.NewTicker(500 * time.Millisecond)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-stopCh:
+					return
+				case <-ticker.C:
+					mode, _ := audioMode.Load().(string)
+					switch mode {
+					case sfu.AudioModeLockedMute:
+						_ = enforceLockedAudioMute()
+					case sfu.AudioModeLockedUnmute:
+						if muted, err := getSystemAudioMute(); err == nil && muted {
+							_ = restoreAudioUnmuted()
+						}
 					}
 				}
 			}
-		}
-	}()
+		}()
+	}
 
 	// Screen capture loop (zero CPU when neither monitoring nor remote control is active)
 	go func() {
@@ -483,15 +482,15 @@ func runAgentSession(baseHTTP, wsURL, pin string, thumbInterval time.Duration, r
 				var note string
 				switch m {
 				case sfu.AudioModeLockedMute:
-					setVolumeKeysBlocked(true)
+					setAudioLockMode(m)
 					err = enforceLockedAudioMute()
-					note = "Ses kısıldı ve kilitlendi (klavye ses tuşları engellendi)"
+					note = "Ses kısıldı ve kilitlendi (klavye + görev çubuğu ses ikonu engellendi)"
 				case sfu.AudioModeLockedUnmute:
-					setVolumeKeysBlocked(true)
+					setAudioLockMode(m)
 					err = restoreAudioUnmuted()
-					note = "Ses açıldı ve kilitlendi (klavye ses tuşları engellendi)"
+					note = "Ses açıldı ve kilitlendi (klavye + görev çubuğu ses ikonu engellendi)"
 				default:
-					setVolumeKeysBlocked(false)
+					setAudioLockMode(sfu.AudioModeFree)
 					_ = restoreAudioUnmuted()
 					note = "Ses öğrenci kullanımına bırakıldı"
 				}

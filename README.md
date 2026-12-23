@@ -41,7 +41,7 @@
 
 ### 3. Kilitli 3 Seçenekli Ses Yönetimi & Genel Kamera Kontrolü
 - **Genel & Öğrenci Bazlı 3 Modlu Ses Politikası:**
-  - **Sesi Kıs (Kilitli — Varsayılan):** Öğrenci bilgisayarının sesini kısar, ses düzeyini `%0` seviyesinde kilitler ve öğrencinin görev çubuğu veya klavyedeki ses açma (`Volume Up` / `Volume Mute`) tuşlarıyla sesi açmasını engeller (Windows'ta saf Go Core Audio COM + düşük seviyeli klavye kancası ile 0 CPU yükü; Linux'ta `wpctl` / `pactl` / `amixer`).
+  - **Sesi Kıs (Kilitli — Varsayılan):** Öğrenci bilgisayarının sesini kısar, ses düzeyini `%0` seviyesinde kilitler; görev çubuğundaki (saat yanındaki) hoparlör ikonuna tıklamayı, ses açılır penceresini (`Ses Düzeyi Denetimi` / `SndVol`) ve klavyedeki ses tuşlarını (`Volume Up` / `Volume Mute`) anlık olarak engeller, harici değişiklikleri `IAudioEndpointVolumeCallback` ile `0 ms` gecikmeyle anında geri çevirir (Windows'ta saf Go Core Audio COM + düşük seviyeli kanca ile 0 CPU yükü; Linux'ta `wpctl` / `pactl` / `amixer`).
   - **Sesi Aç (Kilitli):** Sesi açar ve öğrencinin kısmasını engeller.
   - **Öğrenciye Bırak:** Ses kontrolünü serbest bırakır.
   - Her öğrenci kartının üst başlığında (`WIN` / `LINUX` etiketinin yanında) renkli hoparlör ikonu ve kart altında açılır **Ses ▾** menüsü bulunur.

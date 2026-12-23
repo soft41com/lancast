@@ -375,3 +375,7 @@ func openURLInBrowser(rawURL string) error {
 func executeDeepFreezeAction(action string) (string, error) {
 	return "", errors.New("Deep Freeze komutu yalnızca Windows bilgisayarlarda desteklenir")
 }
+
+func setAudioLockMode(mode string) {
+	// Linux enforces audio policy via the 500ms wpctl/pactl/amixer watchdog loop in main.go.
+}

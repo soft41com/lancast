@@ -264,96 +264,6 @@ func setInputLocked(locked bool) error {
 	return nil
 }
 
-// ==================== HARDWARE VOLUME KEY BLOCKER (NO ADMIN REQUIRED) ====================
-
-const (
-	vkVolumeMute = 0xAD
-	vkVolumeDown = 0xAE
-	vkVolumeUp   = 0xAF
-)
-
-var (
-	volHookMu     sync.Mutex
-	volHookActive bool
-	volHookTID    uintptr
-	volHookDone   chan struct{}
-
-	volKeyHookCallback = syscall.NewCallback(func(code int, wParam uintptr, info *kbdLLHookStruct) uintptr {
-		if code >= 0 && info != nil {
-			switch info.vkCode {
-			case vkVolumeMute, vkVolumeDown, vkVolumeUp:
-				// Swallow hardware volume keys completely when audio policy is locked
-				return 1
-			}
-		}
-		ret, _, _ := procCallNextHookEx.Call(0, uintptr(code), wParam, uintptr(unsafe.Pointer(info)))
-		return ret
-	})
-)
-
-func setVolumeKeysBlocked(blocked bool) {
-	volHookMu.Lock()
-	defer volHookMu.Unlock()
-
-	if blocked {
-		if volHookActive {
-			return
-		}
-		readyCh := make(chan bool, 1)
-		doneCh := make(chan struct{})
-		volHookDone = doneCh
-
-		go func() {
-			runtime.LockOSThread()
-			defer runtime.UnlockOSThread()
-			defer close(doneCh)
-
-			tid, _, _ := procGetCurrentThreadID.Call()
-			hMod, _, _ := procGetModuleHandleW.Call(0)
-			hook, _, _ := procSetWindowsHookExW.Call(whKeyboardLL, volKeyHookCallback, hMod, 0)
-			if hook == 0 {
-				readyCh <- false
-				return
-			}
-			volHookTID = tid
-			readyCh <- true
-
-			var msg winMsg
-			for {
-				ret, _, _ := procGetMessageW.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0)
-				if int32(ret) <= 0 {
-					break
-				}
-			}
-			_, _, _ = procUnhookWindowsHookEx.Call(hook)
-		}()
-
-		if <-readyCh {
-			volHookActive = true
-		} else {
-			volHookTID = 0
-			volHookDone = nil
-		}
-		return
-	}
-
-	if !volHookActive {
-		return
-	}
-	tid := volHookTID
-	doneCh := volHookDone
-	volHookActive = false
-	volHookTID = 0
-	volHookDone = nil
-
-	if tid != 0 {
-		_, _, _ = procPostThreadMessageW.Call(tid, wmQuit, 0, 0)
-	}
-	if doneCh != nil {
-		<-doneCh
-	}
-}
-
 // ==================== PURE-GO CORE AUDIO COM (ZERO POWERSHELL) ====================
 
 type comObj struct {
@@ -454,10 +364,9 @@ func setSystemAudioMute(muted bool) error {
 	if muted {
 		val = 1
 	}
-	var emptyGUID guid
 	return withAudioEndpointVolume(func(epv *comObj) error {
 		// IAudioEndpointVolume::SetMute (slot 14)
-		hr, _, _ := syscall.SyscallN(epv.vtable[14], uintptr(unsafe.Pointer(epv)), val, uintptr(unsafe.Pointer(&emptyGUID)))
+		hr, _, _ := syscall.SyscallN(epv.vtable[14], uintptr(unsafe.Pointer(epv)), val, uintptr(unsafe.Pointer(&lancastAudioEventContext)))
 		if int32(hr) < 0 {
 			return fmt.Errorf("SetMute başarısız (hr=0x%x)", uint32(hr))
 		}
@@ -468,7 +377,7 @@ func setSystemAudioMute(muted bool) error {
 // enforceLockedAudioMute forces BOTH Mute=TRUE AND master volume step=0 (0%) in a single
 // fast COM call so dragging the taskbar slider or pressing volume keys yields zero sound.
 func enforceLockedAudioMute() error {
-	var emptyGUID guid
+	ctxPtr := uintptr(unsafe.Pointer(&lancastAudioEventContext))
 	return withAudioEndpointVolume(func(epv *comObj) error {
 		var muted int32
 		_, _, _ = syscall.SyscallN(epv.vtable[15], uintptr(unsafe.Pointer(epv)), uintptr(unsafe.Pointer(&muted)))
@@ -489,12 +398,12 @@ func enforceLockedAudioMute() error {
 				limit = 128
 			}
 			for i := uint32(0); i < limit; i++ {
-				_, _, _ = syscall.SyscallN(epv.vtable[18], uintptr(unsafe.Pointer(epv)), uintptr(unsafe.Pointer(&emptyGUID)))
+				_, _, _ = syscall.SyscallN(epv.vtable[18], uintptr(unsafe.Pointer(epv)), ctxPtr)
 			}
 		}
 
 		if muted == 0 {
-			hr, _, _ := syscall.SyscallN(epv.vtable[14], uintptr(unsafe.Pointer(epv)), 1, uintptr(unsafe.Pointer(&emptyGUID)))
+			hr, _, _ := syscall.SyscallN(epv.vtable[14], uintptr(unsafe.Pointer(epv)), 1, ctxPtr)
 			if int32(hr) < 0 {
 				return fmt.Errorf("SetMute(true) başarısız (hr=0x%x)", uint32(hr))
 			}
@@ -505,9 +414,9 @@ func enforceLockedAudioMute() error {
 
 // restoreAudioUnmuted unmutes system audio and restores the student's pre-lock volume step if at 0%.
 func restoreAudioUnmuted() error {
-	var emptyGUID guid
+	ctxPtr := uintptr(unsafe.Pointer(&lancastAudioEventContext))
 	return withAudioEndpointVolume(func(epv *comObj) error {
-		hr, _, _ := syscall.SyscallN(epv.vtable[14], uintptr(unsafe.Pointer(epv)), 0, uintptr(unsafe.Pointer(&emptyGUID)))
+		hr, _, _ := syscall.SyscallN(epv.vtable[14], uintptr(unsafe.Pointer(epv)), 0, ctxPtr)
 		if int32(hr) < 0 {
 			return fmt.Errorf("SetMute(false) başarısız (hr=0x%x)", uint32(hr))
 		}
@@ -532,7 +441,7 @@ func restoreAudioUnmuted() error {
 				target = 128
 			}
 			for i := uint32(0); i < target; i++ {
-				_, _, _ = syscall.SyscallN(epv.vtable[17], uintptr(unsafe.Pointer(epv)), uintptr(unsafe.Pointer(&emptyGUID)))
+				_, _, _ = syscall.SyscallN(epv.vtable[17], uintptr(unsafe.Pointer(epv)), ctxPtr)
 			}
 		}
 		return nil

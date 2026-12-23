@@ -83,3 +83,23 @@ func TestDeepFreezeExePath(t *testing.T) {
 		t.Fatalf("expected invalid deepfreeze action to fail")
 	}
 }
+
+func TestTaskbarSpeakerDetectionAndTooltipMatch(t *testing.T) {
+	if !isAudioIconTooltip("Hoparlör: %44") || !isAudioIconTooltip("Speakers: Muted") || !isAudioIconTooltip("Kulaklık (Realtek): Ses kapalı") {
+		t.Fatalf("expected audio tooltips to match")
+	}
+	if isAudioIconTooltip("OneDrive - Kişisel") || isAudioIconTooltip("Sedat_s25_ultra 2\nInternet erişimi") {
+		t.Fatalf("non-audio tooltips must not match")
+	}
+	dismiss, hard := isVolumeFlyoutWindow("Windows.UI.Core.CoreWindow", "Ses Düzeyi Denetimi")
+	if !dismiss || hard {
+		t.Fatalf("expected Win10 volume flyout dismiss=true, hard=false; got %v, %v", dismiss, hard)
+	}
+	dismissM, hardM := isVolumeFlyoutWindow("#32770", "Ses Düzeyi Karıştırıcısı - Hoparlör")
+	if !dismissM || !hardM {
+		t.Fatalf("expected SndVol mixer dismiss=true, hard=true; got %v, %v", dismissM, hardM)
+	}
+
+	rects := findTaskbarSpeakerRects()
+	t.Logf("Detected %d live taskbar speaker icon rect(s): %+v", len(rects), rects)
+}
